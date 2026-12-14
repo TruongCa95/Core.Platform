@@ -1,7 +1,7 @@
 ﻿using FluentValidation;
-using TimeSheetManagement.Commands.CreateBaseSalary;
+using Modules.Payroll.Application.Commands.CreateBaseSalary;
 
-namespace TimeSheetManagement.Validators
+namespace Modules.Payroll.Application.Validators
 {
     public class CreateBaseSalaryCommandValidator : AbstractValidator<CreateBaseSalaryCommand>
     {

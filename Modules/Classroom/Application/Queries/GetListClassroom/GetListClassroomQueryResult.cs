@@ -1,4 +1,4 @@
-namespace TimeSheetManagement.Queries.GetListClassroom
+namespace Modules.Classroom.Application.Queries.GetListClassroom
 {
     public class GetListClassroomQueryResult
     {
@@ -17,5 +17,7 @@ namespace TimeSheetManagement.Queries.GetListClassroom
         public int Status { get; set; }
 
         public decimal Allowance { get; set; }
+
+        public Guid? TeacherId { get; set; }
     }
 }

@@ -1,6 +1,6 @@
 using MediatR;
 
-namespace TimeSheetManagement.Commands.UpsertKPIScale
+namespace Modules.Payroll.Application.Commands.UpsertKPIScale
 {
     public class UpsertKPIScaleCommand : IRequest<Guid>
     {

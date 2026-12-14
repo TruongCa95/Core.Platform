@@ -1,6 +1,6 @@
 using MediatR;
 
-namespace TimeSheetManagement.Commands.DeleteSalary
+namespace Modules.Payroll.Application.Commands.DeleteSalary
 {
     public class DeleteSalaryCommand : IRequest<bool>
     {

@@ -1,20 +1,29 @@
-using TimeSheetManagement.Behaviors;
+using BuildingBlocks.Behaviors;
+using Modules.Classroom.Infrastructure;
+using Modules.Payroll.Infrastructure;
+using Modules.Student.Infrastructure;
+using Modules.Timesheet.Infrastructure;
 
 namespace Core.Platform
 {
     public static class ServiceCollection
     {
+        /// <summary>
+        /// Single MediatR registration for the whole host: every module that owns handlers is listed
+        /// once here and the shared pipeline behaviors are applied once.
+        /// </summary>
         public static IServiceCollection AddMediatRServices(this IServiceCollection services)
         {
             services.AddMediatR(cfg =>
             {
                 cfg.RegisterServicesFromAssemblies(
-                    typeof(Modules.Student.Infrastructure.StudentModule).Assembly,
-                    typeof(Modules.Classroom.Infrastructure.ClassroomModule).Assembly,
-                    typeof(Modules.Timesheet.Infrastructure.TimesheetModule).Assembly,
-                    typeof(Modules.Payroll.Infrastructure.PayrollModule).Assembly
+                    typeof(StudentModule).Assembly,
+                    typeof(ClassroomModule).Assembly,
+                    typeof(TimesheetModule).Assembly,
+                    typeof(PayrollModule).Assembly
                 );
                 cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+                cfg.AddOpenBehavior(typeof(UserContextPipelineBehavior<,>));
             });
             return services;
         }

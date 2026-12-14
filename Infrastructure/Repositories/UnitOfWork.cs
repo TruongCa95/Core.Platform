@@ -17,6 +17,11 @@ namespace Infrastructure.Repositories
         private IRepository<TeacherClassMonthlyKPI> _teacherClassMonthlyKpiRepository;
         private IRepository<KPICriteria> _kpiCriteriaRepository;
         private IRepository<KPIScale> _kpiScaleRepository;
+        private IRepository<TimeSheetSchedule> _timeSheetScheduleRepository;
+        private IRepository<TimesheetPeriod>? _timesheetPeriodRepository;
+        private IRepository<TimesheetSubmission>? _timesheetSubmissionRepository;
+        private IRepository<AppNotification>? _notificationRepository;
+        private IRepository<Announcement>? _announcementRepository;
 
         public UnitOfWork(MySqlDBContext context, 
             IRepository<TimeSheet> timeSheetRepository,
@@ -41,6 +46,7 @@ namespace Infrastructure.Repositories
             _teacherClassMonthlyKpiRepository = teacherClassMonthlyKpiRepository ?? new Repository<TeacherClassMonthlyKPI>(_context);
             _kpiCriteriaRepository = kpiCriteriaRepository ?? new Repository<KPICriteria>(_context);
             _kpiScaleRepository = kpiScaleRepository ?? new Repository<KPIScale>(_context);
+            _timeSheetScheduleRepository = new Repository<TimeSheetSchedule>(_context);
         }
 
         public IRepository<TimeSheet> TimeSheets
@@ -122,6 +128,22 @@ namespace Infrastructure.Repositories
                 return _kpiScaleRepository ??= new Repository<KPIScale>(_context);
             }
         }
+
+        public IRepository<TimeSheetSchedule> TimeSheetSchedules
+        {
+            get
+            {
+                return _timeSheetScheduleRepository ??= new Repository<TimeSheetSchedule>(_context);
+            }
+        }
+
+        public IRepository<TimesheetPeriod> TimesheetPeriods => _timesheetPeriodRepository ??= new Repository<TimesheetPeriod>(_context);
+
+        public IRepository<TimesheetSubmission> TimesheetSubmissions => _timesheetSubmissionRepository ??= new Repository<TimesheetSubmission>(_context);
+
+        public IRepository<AppNotification> Notifications => _notificationRepository ??= new Repository<AppNotification>(_context);
+
+        public IRepository<Announcement> Announcements => _announcementRepository ??= new Repository<Announcement>(_context);
 
         public async Task<int> CompleteAsync()
         {

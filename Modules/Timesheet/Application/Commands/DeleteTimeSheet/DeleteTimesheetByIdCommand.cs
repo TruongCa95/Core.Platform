@@ -1,6 +1,6 @@
 using MediatR;
 
-namespace TimeSheetManagement.Commands.DeleteTimesheet
+namespace Modules.Timesheet.Application.Commands.DeleteTimesheet
 {
     public class DeleteTimesheetByIdCommand : IRequest<bool>
     {

@@ -1,9 +1,9 @@
+using BuildingBlocks.Models;
 using MediatR;
-using TimeSheetManagement.Queries.GetListTimesheet;
 
-namespace TimeSheetManagement.Queries.GetListStudent
+namespace Modules.Student.Application.Queries.GetListStudent
 {
-    public class GetListStudentQuery : IRequest<PagedResult<GetListStudentQueryResult>>
+    public class GetListStudentQuery : UserContextQuery<PagedResult<GetListStudentQueryResult>>
     {
         public int Page { get; set; } = 1;
 

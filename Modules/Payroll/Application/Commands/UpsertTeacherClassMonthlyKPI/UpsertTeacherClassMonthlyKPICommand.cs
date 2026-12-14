@@ -1,7 +1,7 @@
 using Domain.Enums;
 using MediatR;
 
-namespace TimeSheetManagement.Commands.UpsertTeacherClassMonthlyKPI
+namespace Modules.Payroll.Application.Commands.UpsertTeacherClassMonthlyKPI
 {
     public class UpsertTeacherClassMonthlyKPICommand : IRequest<Guid>
     {

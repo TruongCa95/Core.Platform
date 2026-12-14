@@ -1,6 +1,6 @@
 ﻿using Domain.Enums;
 
-namespace TimeSheetManagement.DTO
+namespace Modules.Payroll.Contracts
 {
     public class CalculationSalaryRequest
     {

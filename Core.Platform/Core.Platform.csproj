@@ -27,7 +27,6 @@
     <ProjectReference Include="..\SharedKernel\SharedKernel.csproj" />
     <ProjectReference Include="..\Domain\Domain.csproj" />
     <ProjectReference Include="..\Infrastructure\Infrastructure.csproj" />
-    <ProjectReference Include="..\TimeSheetManagement\TimeSheetManagement.csproj" />
     <ProjectReference Include="..\Modules\Auth\Auth.csproj" />
     <ProjectReference Include="..\Modules\Student\Student.csproj" />
     <ProjectReference Include="..\Modules\Teacher\Teacher.csproj" />

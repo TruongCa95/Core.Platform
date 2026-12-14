@@ -1,9 +1,9 @@
 using Domain.Repositories;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using TimeSheetManagement.DTO;
+using Modules.Payroll.Contracts;
 
-namespace TimeSheetManagement.Queries.GetListSalary
+namespace Modules.Payroll.Application.Queries.GetListSalary
 {
     public class GetListSalaryQueryHandler : IRequestHandler<GetListSalaryQuery, List<SalaryDTO>>
     {

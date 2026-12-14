@@ -1,6 +1,6 @@
 ﻿using MediatR;
 
-namespace TimeSheetManagement.Queries.GetListClassroom
+namespace Modules.Classroom.Application.Queries.GetListClassroom
 {
     public class GetClassroomQuery : IRequest<GetClassroomQueryResult>
     {

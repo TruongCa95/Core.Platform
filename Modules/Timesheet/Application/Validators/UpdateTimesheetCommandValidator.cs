@@ -1,12 +1,15 @@
+using Domain.Repositories;
 using FluentValidation;
-using TimeSheetManagement.Commands.UpdateTimesheet;
+using Modules.Timesheet.Application.Commands.UpdateTimesheet;
 
-namespace TimeSheetManagement.Validators
+namespace Modules.Timesheet.Application.Validators
 {
     public class UpdateTimesheetCommandValidator : AbstractValidator<UpdateTimesheetCommand>
     {
-        public UpdateTimesheetCommandValidator()
+        public UpdateTimesheetCommandValidator(IUnitOfWork unitOfWork)
         {
+            TimesheetStudentCountRules.Apply(this, unitOfWork, x => x.Classrooms, x => x.TimesheetReviews);
+
             RuleFor(x => x.Id)
                 .NotEmpty().WithMessage("Timesheet id is required.");
 

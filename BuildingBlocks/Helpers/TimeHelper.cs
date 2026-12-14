@@ -1,4 +1,4 @@
-namespace TimeSheetManagement.Helper
+namespace Modules.Timesheet.Application.Helpers
 {
     public class TimeHelper
     {

@@ -1,4 +1,4 @@
-namespace TimeSheetManagement.DTO
+namespace Modules.Payroll.Contracts
 {
     public class KPICriteriaDTO
     {

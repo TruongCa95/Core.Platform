@@ -1,6 +1,6 @@
 ﻿using Newtonsoft.Json;
 
-namespace TimeSheetManagement.DTO
+namespace Modules.Timesheet.Contracts
 {
     public class TimesheetReviewDTO
     {

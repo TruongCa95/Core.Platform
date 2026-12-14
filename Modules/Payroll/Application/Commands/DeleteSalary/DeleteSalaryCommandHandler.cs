@@ -1,7 +1,7 @@
 using Domain.Repositories;
 using MediatR;
 
-namespace TimeSheetManagement.Commands.DeleteSalary
+namespace Modules.Payroll.Application.Commands.DeleteSalary
 {
     public class DeleteSalaryCommandHandler : IRequestHandler<DeleteSalaryCommand, bool>
     {

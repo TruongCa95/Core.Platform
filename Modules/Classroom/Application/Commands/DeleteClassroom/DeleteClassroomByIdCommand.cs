@@ -1,6 +1,6 @@
 ﻿using MediatR;
 
-namespace TimeSheetManagement.Commands.DeleteClassroom
+namespace Modules.Classroom.Application.Commands.DeleteClassroom
 {
     public class DeleteClassroomByIdCommand : IRequest<bool>
     {

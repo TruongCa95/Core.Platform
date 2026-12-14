@@ -1,7 +1,8 @@
 ﻿using MediatR;
-using TimeSheetManagement.DTO;
+using Modules.Classroom.Contracts;
+using Modules.Timesheet.Contracts;
 
-namespace TimeSheetManagement.Commands.CreateTimeSheets
+namespace Modules.Timesheet.Application.Commands.CreateTimeSheets
 {
     public class CreateTimesheetCommand : IRequest<Guid>
     {

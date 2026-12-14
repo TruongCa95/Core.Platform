@@ -1,7 +1,8 @@
 ﻿using MediatR;
-using TimeSheetManagement.DTO;
+using Modules.Classroom.Contracts;
+using Modules.Timesheet.Contracts;
 
-namespace TimeSheetManagement.Commands.UpdateTimesheet
+namespace Modules.Timesheet.Application.Commands.UpdateTimesheet
 {
     public class UpdateTimesheetCommand : IRequest<bool>
     {

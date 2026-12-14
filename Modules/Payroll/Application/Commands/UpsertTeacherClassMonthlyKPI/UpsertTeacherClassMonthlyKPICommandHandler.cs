@@ -3,7 +3,7 @@ using Domain.Repositories;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
-namespace TimeSheetManagement.Commands.UpsertTeacherClassMonthlyKPI
+namespace Modules.Payroll.Application.Commands.UpsertTeacherClassMonthlyKPI
 {
     public class UpsertTeacherClassMonthlyKPICommandHandler : IRequestHandler<UpsertTeacherClassMonthlyKPICommand, Guid>
     {

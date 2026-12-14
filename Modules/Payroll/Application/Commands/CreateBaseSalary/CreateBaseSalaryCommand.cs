@@ -1,7 +1,7 @@
 ﻿using Domain.Enums;
 using MediatR;
 
-namespace TimeSheetManagement.Commands.CreateBaseSalary
+namespace Modules.Payroll.Application.Commands.CreateBaseSalary
 {
     public class CreateBaseSalaryCommand : IRequest<Guid>
     {

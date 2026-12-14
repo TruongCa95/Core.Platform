@@ -1,7 +1,7 @@
 using MediatR;
-using TimeSheetManagement.DTO;
+using Modules.Payroll.Contracts;
 
-namespace TimeSheetManagement.Queries.GetListKPICriteria
+namespace Modules.Payroll.Application.Queries.GetListKPICriteria
 {
     public class GetListKPICriteriaQuery : IRequest<List<KPICriteriaDTO>>
     {

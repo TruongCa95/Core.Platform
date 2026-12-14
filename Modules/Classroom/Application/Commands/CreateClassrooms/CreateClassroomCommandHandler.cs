@@ -3,7 +3,7 @@ using Domain.Entities.TimeSheet;
 using Domain.Repositories;
 using MediatR;
 
-namespace TimeSheetManagement.Commands.CreateClassroom
+namespace Modules.Classroom.Application.Commands.CreateClassroom
 {
     public class CreateClassroomCommandHandler : IRequestHandler<CreateClassroomCommand, Guid>
     {
@@ -29,7 +29,8 @@ namespace TimeSheetManagement.Commands.CreateClassroom
                 Location = request.Location,
                 Level = request.Level,
                 Status = request.Status,
-                Allowance = request.Allowance
+                Allowance = request.Allowance,
+                TeacherId = request.TeacherId
             };
 
             await _unitOfWork.Classrooms.AddAsync(classroom);

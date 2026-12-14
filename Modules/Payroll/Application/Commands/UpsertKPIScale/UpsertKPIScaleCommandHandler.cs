@@ -2,7 +2,7 @@ using Domain.Entities.TimeSheet;
 using Domain.Repositories;
 using MediatR;
 
-namespace TimeSheetManagement.Commands.UpsertKPIScale
+namespace Modules.Payroll.Application.Commands.UpsertKPIScale
 {
     public class UpsertKPIScaleCommandHandler : IRequestHandler<UpsertKPIScaleCommand, Guid>
     {

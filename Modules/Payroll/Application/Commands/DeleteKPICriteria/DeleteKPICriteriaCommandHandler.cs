@@ -1,7 +1,7 @@
 using Domain.Repositories;
 using MediatR;
 
-namespace TimeSheetManagement.Commands.DeleteKPICriteria
+namespace Modules.Payroll.Application.Commands.DeleteKPICriteria
 {
     public class DeleteKPICriteriaCommandHandler : IRequestHandler<DeleteKPICriteriaCommand, bool>
     {

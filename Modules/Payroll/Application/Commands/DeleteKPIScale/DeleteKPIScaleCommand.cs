@@ -1,6 +1,6 @@
 using MediatR;
 
-namespace TimeSheetManagement.Commands.DeleteKPIScale
+namespace Modules.Payroll.Application.Commands.DeleteKPIScale
 {
     public class DeleteKPIScaleCommand : IRequest<bool>
     {

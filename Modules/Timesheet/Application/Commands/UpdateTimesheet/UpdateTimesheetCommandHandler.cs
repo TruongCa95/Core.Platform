@@ -2,15 +2,18 @@ using Domain.Entities.TimeSheet;
 using Domain.Repositories;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using TimeSheetManagement.Helper;
+using Modules.Timesheet.Application.Helpers;
+using Modules.Timesheet.Application.Services;
 
-namespace TimeSheetManagement.Commands.UpdateTimesheet
+namespace Modules.Timesheet.Application.Commands.UpdateTimesheet
 {
     public class UpdateTimesheetCommandHandler : IRequestHandler<UpdateTimesheetCommand, bool>
     {
         private readonly IUnitOfWork _unitOfWork;
 
-        public UpdateTimesheetCommandHandler(IUnitOfWork unitOfWork) { _unitOfWork = unitOfWork; }
+        private readonly ITimesheetLockGuard _lockGuard;
+
+        public UpdateTimesheetCommandHandler(IUnitOfWork unitOfWork, ITimesheetLockGuard lockGuard) { _unitOfWork = unitOfWork; _lockGuard = lockGuard; }
         public async Task<bool> Handle(UpdateTimesheetCommand request, CancellationToken cancellationToken)
         {
             var timesheet = await _unitOfWork.TimeSheets.GetListByCondition(x => x.IsActive && x.Id == request.Id).FirstOrDefaultAsync(cancellationToken);
@@ -18,6 +21,9 @@ namespace TimeSheetManagement.Commands.UpdateTimesheet
             {
                 return false;
             }
+
+            // Both the month the record is in now and the month it is being moved to must be editable.
+            await _lockGuard.EnsureCanEditAsync(new[] { timesheet.Date, request.Date }, cancellationToken);
 
             timesheet.UpdatedDate = DateTime.UtcNow;
             timesheet.Description = request.Description;
@@ -41,6 +47,7 @@ namespace TimeSheetManagement.Commands.UpdateTimesheet
                     TimeSheetId = timesheet.Id,
                     ClassRoomId = classroom.ClassroomId,
                     NumberOfStudent = classroom.NumberOfStudent,
+                    TeacherId = classroom.TeacherId == Guid.Empty ? null : classroom.TeacherId,
                 });
                 await _unitOfWork.ClassRoomTimeSheets.AddRangeAsync(relationships);
             }

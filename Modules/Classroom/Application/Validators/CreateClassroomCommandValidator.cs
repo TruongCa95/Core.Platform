@@ -1,7 +1,7 @@
 using FluentValidation;
-using TimeSheetManagement.Commands.CreateClassroom;
+using Modules.Classroom.Application.Commands.CreateClassroom;
 
-namespace TimeSheetManagement.Validators
+namespace Modules.Classroom.Application.Validators
 {
     public class CreateClassroomCommandValidator : AbstractValidator<CreateClassroomCommand>
     {

@@ -1,15 +1,19 @@
 using Domain.Repositories;
 using MediatR;
+using Modules.Timesheet.Application.Services;
 
-namespace TimeSheetManagement.Commands.DeleteTimesheet
+namespace Modules.Timesheet.Application.Commands.DeleteTimesheet
 {
     public class DeleteTimesheetByIdCommandHandler : IRequestHandler<DeleteTimesheetByIdCommand, bool>
     {
         private readonly IUnitOfWork _unitOfWork;
 
-        public DeleteTimesheetByIdCommandHandler(IUnitOfWork unitOfWork)
+        private readonly ITimesheetLockGuard _lockGuard;
+
+        public DeleteTimesheetByIdCommandHandler(IUnitOfWork unitOfWork, ITimesheetLockGuard lockGuard)
         {
             _unitOfWork = unitOfWork;
+            _lockGuard = lockGuard;
         }
 
         public async Task<bool> Handle(DeleteTimesheetByIdCommand request, CancellationToken cancellationToken)
@@ -19,6 +23,8 @@ namespace TimeSheetManagement.Commands.DeleteTimesheet
             {
                 return false;
             }
+
+            await _lockGuard.EnsureCanEditAsync(new[] { timesheet.Date }, cancellationToken);
 
             // Hard-delete the record and its related rows so nothing is left dangling.
             var relationships = await _unitOfWork.ClassRoomTimeSheets

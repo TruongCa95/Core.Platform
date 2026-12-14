@@ -1,0 +1,27 @@
+namespace BuildingBlocks.Identity
+{
+    /// <summary>A user of the auth service, as far as the timesheet workflow needs to know.</summary>
+    public sealed record DirectoryUser(Guid Id, string Username, string Email, string DisplayName);
+
+    /// <summary>A role of the tenant; announcements can be addressed to the people holding it.</summary>
+    public sealed record DirectoryRole(string Code, string Name);
+
+    /// <summary>Read-only view of the auth service's users (same database), used to find who to notify.</summary>
+    public interface IUserDirectory
+    {
+        Task<DirectoryUser?> FindByUsernameAsync(string tenantId, string username, CancellationToken cancellationToken = default);
+
+        Task<DirectoryUser?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default);
+
+        /// <summary>Every enabled user of the tenant.</summary>
+        Task<IReadOnlyList<DirectoryUser>> GetAllAsync(string tenantId, CancellationToken cancellationToken = default);
+
+        /// <summary>The given users, limited to the tenant (ids of other tenants are ignored).</summary>
+        Task<IReadOnlyList<DirectoryUser>> GetByIdsAsync(string tenantId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
+
+        Task<IReadOnlyList<DirectoryRole>> GetRolesAsync(string tenantId, CancellationToken cancellationToken = default);
+
+        /// <summary>Enabled users of the tenant that hold at least one of the given role codes.</summary>
+        Task<IReadOnlyList<DirectoryUser>> GetByRolesAsync(string tenantId, IReadOnlyCollection<string> roleCodes, CancellationToken cancellationToken = default);
+    }
+}

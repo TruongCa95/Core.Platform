@@ -3,11 +3,9 @@ using BuildingBlocks.Models;
 using BuildingBlocks.Security;
 using Core.Platform;
 using Core.Platform.Middleware;
-using Domain.Repositories;
+using Infrastructure;
 using Infrastructure.Command;
-using Infrastructure.Database;
 using Infrastructure.Query;
-using Infrastructure.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
@@ -20,11 +18,21 @@ using Modules.Payroll.Infrastructure;
 using Modules.Student.Infrastructure;
 using Modules.Teacher.Infrastructure;
 using Modules.Timesheet.Infrastructure;
-using TimeSheetManagement;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAllLocal", policy =>
+    {
+        policy.SetIsOriginAllowed(_ => true)
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials();
+    });
+});
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -32,13 +40,12 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
 
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<ICommandRunner, Command>();
 builder.Services.AddScoped<IQueryRunner, QueryRunner>();
 builder.Services.AddMediatRServices();
-builder.Services.RegisterServices();
 
 // Multi-Tenant Context
 builder.Services.AddScoped<ITenantContext, TenantContext>();
@@ -47,9 +54,9 @@ builder.Services.AddScoped<ITenantContext, TenantContext>();
 builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
 builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
 
-// JWT Bearer Authentication (Stateless verification against auth-service JWKS)
 var jwtSettings = builder.Configuration.GetSection("JwtSettings");
 var authority = jwtSettings.GetValue<string>("Authority") ?? "http://localhost:8080";
+var validIssuer = jwtSettings.GetValue<string>("ValidIssuer") ?? "https://auth.company.com";
 var audience = jwtSettings.GetValue<string>("Audience") ?? "core-platform-api";
 var requireHttps = jwtSettings.GetValue<bool>("RequireHttpsMetadata", false);
 
@@ -62,9 +69,12 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
+            ValidIssuer = validIssuer,
             ValidateAudience = true,
+            ValidAudience = audience,
             ValidateLifetime = true,
-            ValidateIssuerSigningKey = true
+            ValidateIssuerSigningKey = true,
+            RoleClaimType = "role"
         };
     });
 
@@ -79,14 +89,14 @@ builder.Services.AddAuthModule()
                 .AddNotificationModule();
 
 var connectionString = builder.Configuration.GetConnectionString("CorePlatformConnectionString");
-var serverVersion = ServerVersion.AutoDetect(connectionString);
-builder.Services.AddDbContext<MySqlDBContext>(options =>
-    options.UseMySql(connectionString, serverVersion));
+builder.Services.AddInfrastructure(connectionString);
 
 var app = builder.Build();
 
 // Global error handling
 app.UseMiddleware<ErrorHandlingMiddleware>();
+
+app.UseCors("AllowAllLocal");
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

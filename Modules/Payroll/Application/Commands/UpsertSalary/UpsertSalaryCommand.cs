@@ -1,7 +1,7 @@
 using Domain.Enums;
 using MediatR;
 
-namespace TimeSheetManagement.Commands.UpsertSalary
+namespace Modules.Payroll.Application.Commands.UpsertSalary
 {
     public class UpsertSalaryCommand : IRequest<Guid>
     {

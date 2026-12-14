@@ -1,24 +1,28 @@
+using System.Security.Claims;
 using Domain.Repositories;
 using MediatR;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
-using TimeSheetManagement.Queries.GetListTimesheet;
+using BuildingBlocks.Models;
 
-namespace TimeSheetManagement.Queries.GetListClassroom
+namespace Modules.Classroom.Application.Queries.GetListClassroom
 {
     public class GetListClassroomQueryHandler : IRequestHandler<GetListClassroomQuery, PagedResult<GetListClassroomQueryResult>>
     {
         private readonly IUnitOfWork _unitOfWork;
-        public GetListClassroomQueryHandler(IUnitOfWork unitOfWork) 
+
+        public GetListClassroomQueryHandler(IUnitOfWork unitOfWork)
         {
             _unitOfWork = unitOfWork;
         }
+
         public async Task<PagedResult<GetListClassroomQueryResult>> Handle(GetListClassroomQuery request, CancellationToken cancellationToken)
         {
             try
             {
                 var query = _unitOfWork.Classrooms.GetListByCondition(x => x.IsActive)
-                .OrderByDescending(x => x.CreatedDate)
-                .AsQueryable();
+                    .OrderByDescending(x => x.CreatedDate)
+                    .AsQueryable();
 
                 if (!string.IsNullOrWhiteSpace(request.Search))
                 {
@@ -42,7 +46,8 @@ namespace TimeSheetManagement.Queries.GetListClassroom
                         NumberOfStudent = x.NumberOfStudent,
                         Level = (int)x.Level,
                         Status = (int)x.Status,
-                        Allowance = x.Allowance
+                        Allowance = x.Allowance,
+                        TeacherId = x.TeacherId
                     }).ToList(),
                     Page = page,
                     PageSize = pageSize,
@@ -50,12 +55,13 @@ namespace TimeSheetManagement.Queries.GetListClassroom
                     TotalPages = (int)Math.Ceiling(totalCount / (double)pageSize)
                 };
             }
-            catch (Exception ex )
+
+            catch (Exception)
             {
 
-                throw new Exception();
+                throw;
             }
-            
+
         }
     }
 }

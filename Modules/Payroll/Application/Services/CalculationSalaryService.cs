@@ -1,8 +1,8 @@
 using Domain.Enums;
 using Domain.Repositories;
-using TimeSheetManagement.DTO;
+using Modules.Payroll.Contracts;
 
-namespace TimeSheetManagement.Services
+namespace Modules.Payroll.Application.Services
 {
     public class CalculationSalaryService : ICalculationSalaryService
     {

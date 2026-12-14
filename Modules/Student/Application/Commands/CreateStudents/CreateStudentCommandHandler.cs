@@ -8,7 +8,7 @@ using Domain.Entities.TimeSheet;
 using Domain.Repositories;
 using MediatR;
 
-namespace TimeSheetManagement.Commands.CreateStudents
+namespace Modules.Student.Application.Commands.CreateStudents
 {
     public class CreateStudentCommandHandler : IRequestHandler<CreateStudentCommand, Guid>
     {
@@ -31,6 +31,7 @@ namespace TimeSheetManagement.Commands.CreateStudents
                 Grade = request.Grade ?? string.Empty,
                 Review = request.Review ?? string.Empty,
                 Name = request.Name,
+                IsActive = request.IsActive ?? true,
             };
 
             await _unitOfWork.Students.AddAsync(student);

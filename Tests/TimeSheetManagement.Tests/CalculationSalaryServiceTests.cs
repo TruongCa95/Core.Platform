@@ -1,5 +1,6 @@
 using Domain.Enums;
-using TimeSheetManagement.Services;
+using Modules.Payroll.Application.Services;
+using Modules.Payroll.Contracts;
 using Xunit;
 
 namespace TimeSheetManagement.Tests

@@ -1,7 +1,7 @@
 using Domain.Enums;
-using TimeSheetManagement.DTO;
+using Modules.Payroll.Contracts;
 
-namespace TimeSheetManagement.Services
+namespace Modules.Payroll.Contracts
 {
     public interface ICalculationSalaryService
     {

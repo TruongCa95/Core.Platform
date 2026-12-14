@@ -1,4 +1,4 @@
-namespace TimeSheetManagement.Queries.GetListTimesheet
+namespace BuildingBlocks.Models
 {
     public class PagedResult<T>
     {

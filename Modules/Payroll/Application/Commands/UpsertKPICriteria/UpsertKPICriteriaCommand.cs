@@ -1,6 +1,6 @@
 using MediatR;
 
-namespace TimeSheetManagement.Commands.UpsertKPICriteria
+namespace Modules.Payroll.Application.Commands.UpsertKPICriteria
 {
     public class UpsertKPICriteriaCommand : IRequest<Guid>
     {

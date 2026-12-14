@@ -95,7 +95,7 @@ namespace Infrastructure.Repositories
 
         public async Task<List<T>> GetListByConditionAsync(Expression<Func<T, bool>> predicate)
         {
-            return await Task.Run(() => _dbSet.Where(predicate).ToList());
+            return await _dbSet.Where(predicate).ToListAsync();
         }
 
         public Task<List<T>> GetFilteredAsync(Expression<Func<T, bool>> filter, int page, int pageSize)

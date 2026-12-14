@@ -3,7 +3,7 @@ using Domain.Repositories;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
-namespace TimeSheetManagement.Commands.UpsertKPICriteria
+namespace Modules.Payroll.Application.Commands.UpsertKPICriteria
 {
     public class UpsertKPICriteriaCommandHandler : IRequestHandler<UpsertKPICriteriaCommand, Guid>
     {

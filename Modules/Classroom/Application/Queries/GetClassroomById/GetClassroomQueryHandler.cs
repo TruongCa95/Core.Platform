@@ -2,7 +2,7 @@ using Domain.Entities.TimeSheet;
 using Domain.Repositories;
 using MediatR;
 
-namespace TimeSheetManagement.Queries.GetListClassroom
+namespace Modules.Classroom.Application.Queries.GetListClassroom
 {
     public class GetClassroomQueryHandler : IRequestHandler<GetClassroomQuery, GetClassroomQueryResult>
     {

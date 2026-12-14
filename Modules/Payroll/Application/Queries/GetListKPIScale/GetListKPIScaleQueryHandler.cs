@@ -1,9 +1,9 @@
 using Domain.Repositories;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using TimeSheetManagement.DTO;
+using Modules.Payroll.Contracts;
 
-namespace TimeSheetManagement.Queries.GetListKPIScale
+namespace Modules.Payroll.Application.Queries.GetListKPIScale
 {
     public class GetListKPIScaleQueryHandler : IRequestHandler<GetListKPIScaleQuery, List<KPIScaleDTO>>
     {

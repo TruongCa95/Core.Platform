@@ -21,8 +21,9 @@
     <ProjectReference Include="..\..\BuildingBlocks\BuildingBlocks.csproj" />
     <ProjectReference Include="..\..\SharedKernel\SharedKernel.csproj" />
     <ProjectReference Include="..\..\Domain\Domain.csproj" />
-    <ProjectReference Include="..\..\TimeSheetManagement\TimeSheetManagement.csproj" />
+    <ProjectReference Include="..\..\Modules\Timesheet\Timesheet.csproj" />
     <ProjectReference Include="..\..\Modules\Payroll\Payroll.csproj" />
+    <ProjectReference Include="..\..\Modules\Notification\Notification.csproj" />
   </ItemGroup>
 
 </Project>

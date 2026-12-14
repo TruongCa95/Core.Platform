@@ -1,4 +1,4 @@
-namespace TimeSheetManagement.Queries.GetListClassroom
+namespace Modules.Classroom.Application.Queries.GetListClassroom
 {
     public class GetClassroomQueryResult
     {

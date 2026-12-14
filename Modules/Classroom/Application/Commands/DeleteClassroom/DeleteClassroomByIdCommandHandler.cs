@@ -1,7 +1,7 @@
 ﻿using Domain.Repositories;
 using MediatR;
 
-namespace TimeSheetManagement.Commands.DeleteClassroom
+namespace Modules.Classroom.Application.Commands.DeleteClassroom
 {
     public class DeleteClassroomByIdCommandHandler : IRequestHandler<DeleteClassroomByIdCommand, bool>
     {

@@ -1,22 +1,54 @@
+using System.Security.Claims;
 using Domain.Repositories;
 using MediatR;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
-using TimeSheetManagement.Queries.GetListTimesheet;
+using BuildingBlocks.Models;
 
-namespace TimeSheetManagement.Queries.GetListStudent
+namespace Modules.Student.Application.Queries.GetListStudent
 {
     public class GetListStudentQueryHandler : IRequestHandler<GetListStudentQuery, PagedResult<GetListStudentQueryResult>>
     {
         private readonly IUnitOfWork _unitOfWork;
+
         public GetListStudentQueryHandler(IUnitOfWork unitOfWork) 
         {
             _unitOfWork = unitOfWork;
         }
+
         public async Task<PagedResult<GetListStudentQueryResult>> Handle(GetListStudentQuery request, CancellationToken cancellationToken)
         {
             var query = _unitOfWork.Students.GetListByCondition(x => true)
                 .OrderByDescending(x => x.CreatedDate)
                 .AsQueryable();
+
+            // TODO: Non-full access student restriction logic commented out for future implementation
+            // if (!request.IsFullAccess && request.CurrentUserId.HasValue && request.CurrentUserId.Value != Guid.Empty)
+            // {
+            //     var teacherId = request.CurrentUserId.Value;
+            // 
+            //     var studentIdsFromEnrolment = await _unitOfWork.StudentClasses
+            //         .GetListByCondition(sc => sc.IsActive && sc.TeacherId == teacherId)
+            //         .Select(sc => sc.StudentId)
+            //         .ToListAsync(cancellationToken);
+            // 
+            //     var classIdsFromClassrooms = await _unitOfWork.Classrooms
+            //         .GetListByCondition(c => c.IsActive && c.TeacherId == teacherId)
+            //         .Select(c => c.Id)
+            //         .ToListAsync(cancellationToken);
+            // 
+            //     var studentIdsFromClasses = await _unitOfWork.StudentClasses
+            //         .GetListByCondition(sc => sc.IsActive && classIdsFromClassrooms.Contains(sc.ClassId))
+            //         .Select(sc => sc.StudentId)
+            //         .ToListAsync(cancellationToken);
+            // 
+            //     var allowedStudentIds = studentIdsFromEnrolment
+            //         .Concat(studentIdsFromClasses)
+            //         .Distinct()
+            //         .ToList();
+            // 
+            //     query = query.Where(x => allowedStudentIds.Contains(x.Id));
+            // }
 
             if (request.IsActive.HasValue)
             {

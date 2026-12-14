@@ -1,7 +1,7 @@
 using MediatR;
-using TimeSheetManagement.DTO;
+using Modules.Payroll.Contracts;
 
-namespace TimeSheetManagement.Queries.GetListTeacherClassMonthlyKPI
+namespace Modules.Payroll.Application.Queries.GetListTeacherClassMonthlyKPI
 {
     public class GetListTeacherClassMonthlyKPIQuery : IRequest<List<TeacherClassMonthlyKPIDTO>>
     {

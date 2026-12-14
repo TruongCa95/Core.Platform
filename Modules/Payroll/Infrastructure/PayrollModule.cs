@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
-using TimeSheetManagement.Services;
+using Modules.Payroll.Application.Services;
+using Modules.Payroll.Contracts;
 
 namespace Modules.Payroll.Infrastructure
 {
@@ -9,7 +10,6 @@ namespace Modules.Payroll.Infrastructure
         public static IServiceCollection AddPayrollModule(this IServiceCollection services)
         {
             services.AddScoped<ICalculationSalaryService, CalculationSalaryService>();
-            services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(PayrollModule).Assembly));
             services.AddValidatorsFromAssembly(typeof(PayrollModule).Assembly);
             return services;
         }

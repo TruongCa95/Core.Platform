@@ -1,7 +1,7 @@
 using FluentValidation;
-using TimeSheetManagement.Commands.UpdateStudents;
+using Modules.Student.Application.Commands.UpdateStudents;
 
-namespace TimeSheetManagement.Validators
+namespace Modules.Student.Application.Validators
 {
     public class UpdateStudentCommandValidator : AbstractValidator<UpdateStudentCommand>
     {

@@ -1,6 +1,6 @@
 using MediatR;
 
-namespace TimeSheetManagement.Commands.DeleteKPICriteria
+namespace Modules.Payroll.Application.Commands.DeleteKPICriteria
 {
     public class DeleteKPICriteriaCommand : IRequest<bool>
     {

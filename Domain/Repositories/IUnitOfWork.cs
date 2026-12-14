@@ -14,6 +14,11 @@ namespace Domain.Repositories
         IRepository<TeacherClassMonthlyKPI> TeacherClassMonthlyKPIs { get; }
         IRepository<KPICriteria> KPICriterias { get; }
         IRepository<KPIScale> KPIScales { get; }
+        IRepository<TimeSheetSchedule> TimeSheetSchedules { get; }
+        IRepository<TimesheetPeriod> TimesheetPeriods { get; }
+        IRepository<TimesheetSubmission> TimesheetSubmissions { get; }
+        IRepository<AppNotification> Notifications { get; }
+        IRepository<Announcement> Announcements { get; }
         Task<int> CompleteAsync();
     }
 }

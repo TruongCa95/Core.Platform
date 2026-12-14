@@ -8,6 +8,8 @@ namespace Domain.Entities.TimeSheet
 
         public Guid ClassId { get; set; }
 
+        public Guid? TeacherId { get; set; }
+
         public Students? Students { get; set; }
 
         public ClassRoom? ClassRoom { get; set; }

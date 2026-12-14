@@ -3,7 +3,7 @@ using Domain.Repositories;
 using FluentValidation;
 using MediatR;
 
-namespace TimeSheetManagement.Commands.CreateBaseSalary
+namespace Modules.Payroll.Application.Commands.CreateBaseSalary
 {
     public class CreateBaseSalaryCommandHandler : IRequestHandler<CreateBaseSalaryCommand, Guid>
     {

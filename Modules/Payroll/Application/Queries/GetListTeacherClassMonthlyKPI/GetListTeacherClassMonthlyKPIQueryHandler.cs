@@ -1,10 +1,10 @@
 using Domain.Repositories;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using TimeSheetManagement.DTO;
-using TimeSheetManagement.Services;
+using Modules.Payroll.Contracts;
+using Modules.Payroll.Contracts;
 
-namespace TimeSheetManagement.Queries.GetListTeacherClassMonthlyKPI
+namespace Modules.Payroll.Application.Queries.GetListTeacherClassMonthlyKPI
 {
     public class GetListTeacherClassMonthlyKPIQueryHandler : IRequestHandler<GetListTeacherClassMonthlyKPIQuery, List<TeacherClassMonthlyKPIDTO>>
     {

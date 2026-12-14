@@ -60,6 +60,11 @@ public class ErrorHandlingMiddleware
                 message = notfoundEx.Message ?? "Record not found.";
                 break;
 
+            case BuildingBlocks.Models.TimesheetLockedException lockedEx:
+                statusCode = HttpStatusCode.Forbidden; // 403
+                message = lockedEx.Message;
+                break;
+
             case DbUpdateException dbUpdateEx:
                 statusCode = HttpStatusCode.BadRequest; // 400
                 message = dbUpdateEx.InnerException?.Message ?? dbUpdateEx.Message;

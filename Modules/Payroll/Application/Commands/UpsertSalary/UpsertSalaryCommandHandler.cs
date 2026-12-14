@@ -2,7 +2,7 @@ using Domain.Entities.TimeSheet;
 using Domain.Repositories;
 using MediatR;
 
-namespace TimeSheetManagement.Commands.UpsertSalary
+namespace Modules.Payroll.Application.Commands.UpsertSalary
 {
     public class UpsertSalaryCommandHandler : IRequestHandler<UpsertSalaryCommand, Guid>
     {

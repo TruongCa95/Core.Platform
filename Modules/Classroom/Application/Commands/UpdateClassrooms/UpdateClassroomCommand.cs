@@ -1,7 +1,7 @@
 using Domain.Enums;
 using MediatR;
 
-namespace TimeSheetManagement.Commands.UpdateClassrooms
+namespace Modules.Classroom.Application.Commands.UpdateClassrooms
 {
     public class UpdateClassroomCommand : IRequest<bool>
     {
@@ -20,5 +20,7 @@ namespace TimeSheetManagement.Commands.UpdateClassrooms
         public ClassRoomStatusEnums Status { get; set; } = ClassRoomStatusEnums.Active;
 
         public decimal Allowance { get; set; } = 0;
+
+        public Guid? TeacherId { get; set; }
     }
 }

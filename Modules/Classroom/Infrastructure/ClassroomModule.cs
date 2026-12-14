@@ -7,7 +7,6 @@ namespace Modules.Classroom.Infrastructure
     {
         public static IServiceCollection AddClassroomModule(this IServiceCollection services)
         {
-            services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(ClassroomModule).Assembly));
             services.AddValidatorsFromAssembly(typeof(ClassroomModule).Assembly);
             return services;
         }

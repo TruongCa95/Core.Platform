@@ -18,5 +18,7 @@ namespace Domain.Entities.TimeSheet
         public ClassRoomStatusEnums Status { get; set; } = ClassRoomStatusEnums.Active;
 
         public decimal Allowance { get; set; } = 0;
+
+        public Guid? TeacherId { get; set; }
     }
 }

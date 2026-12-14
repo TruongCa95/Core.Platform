@@ -1,7 +1,7 @@
 using FluentValidation;
-using TimeSheetManagement.Commands.CreateStudents;
+using Modules.Student.Application.Commands.CreateStudents;
 
-namespace TimeSheetManagement.Validators
+namespace Modules.Student.Application.Validators
 {
     public class CreateStudentCommandValidator : AbstractValidator<CreateStudentCommand>
     {

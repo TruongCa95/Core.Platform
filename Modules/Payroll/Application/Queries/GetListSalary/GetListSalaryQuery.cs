@@ -1,7 +1,7 @@
 using MediatR;
-using TimeSheetManagement.DTO;
+using Modules.Payroll.Contracts;
 
-namespace TimeSheetManagement.Queries.GetListSalary
+namespace Modules.Payroll.Application.Queries.GetListSalary
 {
     public class GetListSalaryQuery : IRequest<List<SalaryDTO>>
     {

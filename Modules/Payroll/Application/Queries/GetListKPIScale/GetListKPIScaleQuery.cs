@@ -1,7 +1,7 @@
 using MediatR;
-using TimeSheetManagement.DTO;
+using Modules.Payroll.Contracts;
 
-namespace TimeSheetManagement.Queries.GetListKPIScale
+namespace Modules.Payroll.Application.Queries.GetListKPIScale
 {
     public class GetListKPIScaleQuery : IRequest<List<KPIScaleDTO>>
     {

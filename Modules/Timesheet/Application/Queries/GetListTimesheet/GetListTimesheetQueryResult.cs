@@ -1,6 +1,6 @@
-﻿using TimeSheetManagement.DTO;
+﻿using Modules.Timesheet.Contracts;
 
-namespace TimeSheetManagement.Queries.GetListTimesheet
+namespace Modules.Timesheet.Application.Queries.GetListTimesheet
 {
     public class PagedTimesheetResult
     {

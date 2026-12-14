@@ -30,6 +30,8 @@ CREATE TABLE `users` (
   `PasswordHash` varchar(512) COLLATE utf8mb4_unicode_ci NOT NULL,
   `FirstName` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `LastName` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `PhoneNumber` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `Address` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `IsEnabled` tinyint(1) NOT NULL DEFAULT '1',
   `IsLocked` tinyint(1) NOT NULL DEFAULT '0',
   `IsEmailVerified` tinyint(1) NOT NULL DEFAULT '0',

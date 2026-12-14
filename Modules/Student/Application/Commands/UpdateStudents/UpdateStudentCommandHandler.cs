@@ -2,7 +2,7 @@ using Domain.Entities.TimeSheet;
 using Domain.Repositories;
 using MediatR;
 
-namespace TimeSheetManagement.Commands.UpdateStudents
+namespace Modules.Student.Application.Commands.UpdateStudents
 {
     public class UpdateStudentCommandHandler : IRequestHandler<UpdateStudentCommand, bool>
     {
@@ -14,29 +14,42 @@ namespace TimeSheetManagement.Commands.UpdateStudents
 
         public async Task<bool> Handle(UpdateStudentCommand request, CancellationToken cancellationToken)
         {
-            var student = await _unitOfWork.Students.GetOne(x => x.IsActive && x.Id == request.Id);
+            var student = await _unitOfWork.Students.GetOne(x => x.Id == request.Id);
             if (student == null)
             {
                 return false;
             }
 
-            student.Name = request.Name ?? string.Empty;
-            student.Grade = request.Grade ?? string.Empty;
-            student.Review = request.Review ?? string.Empty;
+            if (request.Name != null)
+            {
+                student.Name = request.Name;
+            }
+            if (request.Grade != null)
+            {
+                student.Grade = request.Grade;
+            }
+            if (request.Review != null)
+            {
+                student.Review = request.Review;
+            }
+            if (request.IsActive.HasValue)
+            {
+                student.IsActive = request.IsActive.Value;
+            }
             student.UpdatedDate = DateTime.UtcNow;
             await _unitOfWork.Students.UpdateAsync(student);
 
             // Reconcile classroom enrolments only when the caller sends the list.
             if (request.ClassroomIds != null)
             {
-                await ReconcileEnrolments(student.Id, request.ClassroomIds);
+                await ReconcileEnrolments(student.Id, request.ClassroomIds, request.TeacherId);
             }
 
             await _unitOfWork.CompleteAsync();
             return true;
         }
 
-        private async Task ReconcileEnrolments(Guid studentId, List<Guid> desiredClassIds)
+        private async Task ReconcileEnrolments(Guid studentId, List<Guid> desiredClassIds, Guid? teacherId)
         {
             var desired = desiredClassIds.Distinct().ToList();
 

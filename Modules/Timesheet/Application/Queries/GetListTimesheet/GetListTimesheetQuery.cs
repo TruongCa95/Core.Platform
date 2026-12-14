@@ -1,12 +1,15 @@
-﻿using MediatR;
+using BuildingBlocks.Models;
+using MediatR;
 
-namespace TimeSheetManagement.Queries.GetListTimesheet
+namespace Modules.Timesheet.Application.Queries.GetListTimesheet
 {
-    public class GetListTimesheetQuery : IRequest<PagedTimesheetResult>
+    public class GetListTimesheetQuery : UserContextQuery<PagedTimesheetResult>
     {
         public string? Month { get; set; }
 
         public int? Year { get; set; }
+
+        public Guid? SelectedTeacherId { get; set; }
 
         public int Page { get; set; } = 1;
 
