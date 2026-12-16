@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Modules.Timesheet.Application.Services;
 using Modules.Timesheet.Application.Validators;
 using Modules.Timesheet.Authorization;
+using Modules.Payroll.Contracts;
 using Modules.Timesheet.Contracts;
 
 namespace Modules.Timesheet.Application.Queries.GetListTimesheetSubmission
@@ -17,9 +18,12 @@ namespace Modules.Timesheet.Application.Queries.GetListTimesheetSubmission
         private readonly ICurrentUserService _currentUser;
         private readonly IUserDirectory _directory;
         private readonly IPermissionService _permissions;
+        private readonly IPayrollPaymentQueries _payments;
 
-        public GetListTimesheetSubmissionQueryHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser, IUserDirectory directory, IPermissionService permissions)
+        public GetListTimesheetSubmissionQueryHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser, IUserDirectory directory, IPermissionService permissions,
+            IPayrollPaymentQueries payments)
         {
+            _payments = payments;
             _unitOfWork = unitOfWork;
             _currentUser = currentUser;
             _directory = directory;
@@ -36,13 +40,15 @@ namespace Modules.Timesheet.Application.Queries.GetListTimesheetSubmission
             var submissions = await _unitOfWork.TimesheetSubmissions.GetAll()
                 .Where(s => s.Year == request.Year && s.Month == request.Month)
                 .ToListAsync(cancellationToken);
+            var payments = await _payments.GetStatusesAsync(request.Year, request.Month, cancellationToken);
 
             return teachers
                 .OrderBy(t => t.DisplayName)
                 .Select(t =>
                 {
                     var s = submissions.FirstOrDefault(x => x.TeacherId == t.Id);
-                    return new SubmissionRowDto(t.Id, t.DisplayName, t.Email, s?.Status.ToString(), s?.SubmittedAt.AsUtc(), s?.FinalizedAt.AsUtc(), s?.ResolvedBy ?? string.Empty);
+                    return new SubmissionRowDto(t.Id, t.DisplayName, t.Email, s?.Status.ToString(), s?.SubmittedAt.AsUtc(), s?.FinalizedAt.AsUtc(), s?.ResolvedBy ?? string.Empty,
+                        payments.TryGetValue(t.Id, out var paid) ? paid.ToString() : null);
                 })
                 .ToList();
         }

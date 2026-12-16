@@ -30,7 +30,7 @@ Modules: Classroom, Student, Timesheet (timesheets, weekly schedules, month clos
 3. Project references, no cycles: Timesheet → Classroom; Timesheet → Payroll → Classroom; Timesheet → Student → Classroom; Classroom and Notification reference no module.
 4. Data needed against the reference direction: the consumer declares a port in its own `Contracts` (e.g. `IPayrollTimesheetSource` in Payroll.Contracts); the owner implements it in `Application/Services/` and registers it in `Add<Module>Module()`.
 5. A change that must propagate: publish a MediatR event from `Contracts` (e.g. `ClassroomDeleted`, `ClassroomLevelChanged`, `ClassroomTeacherChanged`); the other module handles it in `Application/EventHandlers/`, staging only, saved in the same `CompleteAsync`.
-6. Users/roles: only via `IUserDirectory` (reads auth tables today; will call the auth internal API once the auth DB is split — decided, deferred).
+6. Users/roles: only via `IUserDirectory`, implemented by `AuthServiceUserDirectory`, which calls the auth service's internal directory API (`/internal/directory/tenants/{tenantId}/...`, scope `directory.read`, its own service token separate from the authorization scopes). Core never reads the auth tables (no SQL on `users`, `roles`, `userroles`, `rolepermissions`, `permissions`, `tenants`). Every call takes a tenant. Failures throw `UserDirectoryUnavailableException` (503), never an empty list. "Who holds a permission" is the auth service's `AuthorizationContextService.holdersOf`, the same rule as `contextFor`.
 7. Not now, on purpose: per-module DbContext/schema/migrations, outbox, message broker.
 
 ## Request flow and Unit of Work

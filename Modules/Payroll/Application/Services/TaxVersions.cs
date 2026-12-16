@@ -1,11 +1,9 @@
 using BuildingBlocks.Helpers;
-using System.Globalization;
-using System.Text.Json;
 using Domain.Entities.Payroll;
 using Domain.Enums;
-using Domain.Repositories;
-using Microsoft.EntityFrameworkCore;
 using Modules.Payroll.Contracts;
+using System.Globalization;
+using System.Text.Json;
 
 namespace Modules.Payroll.Application.Services
 {

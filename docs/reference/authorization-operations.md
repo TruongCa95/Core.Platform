@@ -32,10 +32,15 @@ The secret is already in Core.Platform's .NET user-secrets (`Authorization:Clien
 
    ```sql
    INSERT INTO ServiceClients (Id, ClientId, SecretHash, AllowedScopes, IsEnabled, Description)
-   VALUES (UUID(), 'core-platform', '<bcrypt hash>', 'authz.context.read authz.version.read', 1, 'Core.Platform business API');
+   VALUES (UUID(), 'core-platform', '<bcrypt hash>', 'authz.context.read authz.version.read directory.read', 1, 'Core.Platform business API');
    ```
 
 3. Give the business API the secret through the environment: `Authorization__ClientSecret=<secret>`.
+
+The client needs three scopes: `authz.context.read` and `authz.version.read` (authorization) and `directory.read`
+(the user directory: names, recipients of notifications, who holds a permission). An existing `core-platform`
+client gets `directory.read` from the auth service's Flyway migration V7. Without it, authorization still works but
+every call that needs the directory fails with 503. Deploy the auth service (V7) before the business API.
 
 ## 2. Give the roles their permissions
 

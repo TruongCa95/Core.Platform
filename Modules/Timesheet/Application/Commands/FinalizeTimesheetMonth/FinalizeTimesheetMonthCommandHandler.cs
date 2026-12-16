@@ -57,12 +57,12 @@ namespace Modules.Timesheet.Application.Commands.FinalizeTimesheetMonth
                 await _unitOfWork.TimesheetSubmissions.UpdateAsync(submission);
             }
 
-            await TimesheetClosing.NotifyTeacherAsync(_directory, _notifications, teacherId, "TIMESHEET_FINALIZED",
+            await TimesheetClosing.NotifyTeacherAsync(_directory, _notifications, user.TenantId, teacherId, "TIMESHEET_FINALIZED",
                 $"Đã chốt công tháng {month}/{year}",
                 $"Admin đã chốt công timesheet tháng {month}/{year} của bạn.", year, month, cancellationToken);
 
             // Next step: whoever approves payroll payments reviews this month in the payroll report.
-            var teacher = await _directory.FindByIdAsync(teacherId, cancellationToken);
+            var teacher = await _directory.FindByIdAsync(user.TenantId, teacherId, cancellationToken);
             var name = teacher?.DisplayName ?? "giáo viên";
             var approvers = await _directory.GetByPermissionAsync(user.TenantId, PayrollPermissions.PaymentApprove, includeAdministrators: true, cancellationToken);
             await _notifications.NotifyAsync(approvers, new NotificationMessage(

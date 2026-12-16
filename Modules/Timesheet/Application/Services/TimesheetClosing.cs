@@ -44,10 +44,10 @@ namespace Modules.Timesheet.Application.Services
         }
 
         public static async Task NotifyTeacherAsync(
-            IUserDirectory directory, INotificationService notifications, Guid teacherId, string type, string title, string message, int year, int month,
-            CancellationToken cancellationToken)
+            IUserDirectory directory, INotificationService notifications, string tenantId, Guid teacherId, string type, string title, string message,
+            int year, int month, CancellationToken cancellationToken)
         {
-            var teacher = await directory.FindByIdAsync(teacherId, cancellationToken);
+            var teacher = await directory.FindByIdAsync(tenantId, teacherId, cancellationToken);
             if (teacher == null) return;
             await notifications.NotifyAsync(new[] { teacher }, new NotificationMessage(type, title, message, year, month, teacherId), cancellationToken);
         }

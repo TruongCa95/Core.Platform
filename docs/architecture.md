@@ -82,7 +82,7 @@ Classroom, Notification: không tham chiếu module nào
 - **Một thay đổi cần lan sang module khác** (vd. xóa lớp thì kết thúc các ghi danh): module nguồn phát **sự kiện** MediatR trong `Contracts` (`ClassroomDeleted`), module kia xử lý trong `EventHandlers/`. Handler sự kiện chỉ stage thay đổi, nên mọi thứ được lưu cùng nhau trong một `CompleteAsync`.
 - `ModuleBoundaryTests` giữ cho danh sách vi phạm luôn trống; bảng mới phải được gán cho một module.
 
-Người dùng và vai trò: đọc qua `IUserDirectory`. Hiện nó đọc bảng của auth service trong DB chung. Khi DB auth được tách riêng, nó sẽ gọi API nội bộ của auth service; việc này đã quyết định nhưng đang hoãn.
+Người dùng và vai trò: đọc qua `IUserDirectory`, được triển khai bằng `AuthServiceUserDirectory`. Lớp này gọi **API danh bạ nội bộ** của auth service (`/internal/directory/**`, scope `directory.read`) bằng token service-client riêng. Core.Platform **không đọc bảng của auth service**. "Ai có quyền X" được trả lời bằng đúng luật mà auth service dùng để cho phép/từ chối, nên sau này tách DB auth thì phía này không phải sửa. Auth service không trả lời thì request trả 503 (`UserDirectoryUnavailableException`), không bao giờ coi như "không có ai".
 
 Chưa làm, và cố ý chưa làm: DbContext/schema/migration riêng cho từng module, outbox, message broker. Mọi entity vẫn ở `SharedKernel`, và các module dùng chung một `MySqlDBContext` / `IUnitOfWork`.
 

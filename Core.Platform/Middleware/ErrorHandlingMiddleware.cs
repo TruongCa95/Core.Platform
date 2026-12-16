@@ -58,6 +58,13 @@ public class ErrorHandlingMiddleware
                 context.Response.Headers.RetryAfter = "5";
                 break;
 
+            // The auth service's user directory is unreachable (names, recipients of notifications): temporary.
+            case BuildingBlocks.Identity.UserDirectoryUnavailableException:
+                statusCode = HttpStatusCode.ServiceUnavailable; // 503
+                message = "Không lấy được thông tin người dùng từ hệ thống tài khoản. Vui lòng thử lại sau ít phút.";
+                context.Response.Headers.RetryAfter = "5";
+                break;
+
             case BuildingBlocks.Models.OperationNotAllowedException notAllowed:
                 statusCode = HttpStatusCode.Forbidden; // 403: a high-risk permission was revoked while the operation ran
                 message = notAllowed.Message;

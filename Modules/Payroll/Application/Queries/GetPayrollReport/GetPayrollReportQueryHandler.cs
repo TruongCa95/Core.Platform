@@ -61,7 +61,7 @@ namespace Modules.Payroll.Application.Queries.GetPayrollReport
 
                 return new PayrollReportRowDTO(
                     id, name, email, status?.ToString(), computed!.Sessions, computed.Gross, computed.Tax, computed.Net, computed.TaxLabel,
-                    computed.Lines, null, status == TimesheetSubmissionStatus.Finalized, null);
+                    computed.Lines, null, IsReadyForApproval(status), null);
             })
             .OrderBy(r => r.TeacherName)
             .ToList();

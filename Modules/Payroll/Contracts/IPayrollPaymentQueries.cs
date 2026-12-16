@@ -7,5 +7,8 @@ namespace Modules.Payroll.Contracts
     {
         /// <summary>Approved or Paid; null while not approved.</summary>
         Task<PayrollPaymentStatus?> GetStatusAsync(Guid teacherId, int year, int month, CancellationToken cancellationToken = default);
+
+        /// <summary>Teacher id → Approved or Paid, for every teacher whose pay of the month is approved.</summary>
+        Task<IReadOnlyDictionary<Guid, PayrollPaymentStatus>> GetStatusesAsync(int year, int month, CancellationToken cancellationToken = default);
     }
 }

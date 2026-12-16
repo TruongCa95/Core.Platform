@@ -70,7 +70,7 @@ namespace Modules.Timesheet.Application.Commands.ReopenTimesheetMonth
                 await _unitOfWork.TimesheetSubmissions.UpdateAsync(submission);
             }
 
-            await TimesheetClosing.NotifyTeacherAsync(_directory, _notifications, teacherId, "TIMESHEET_REOPENED",
+            await TimesheetClosing.NotifyTeacherAsync(_directory, _notifications, user.TenantId, teacherId, "TIMESHEET_REOPENED",
                 $"Timesheet tháng {month}/{year} đã được mở lại",
                 $"Admin đã mở lại timesheet tháng {month}/{year} để bạn chỉnh sửa. Sau khi sửa xong hãy bấm Submitted lại.", year, month, cancellationToken);
 

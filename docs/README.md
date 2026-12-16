@@ -32,6 +32,7 @@ Có hai bản tài liệu nói cùng một nội dung:
 | [authorization/catalog/core-platform-catalog.json](authorization/catalog/core-platform-catalog.json) | **Sinh tự động** bởi test `CatalogExportTests`. Không sửa tay |
 | [authorization/role-mapping-draft.md](authorization/role-mapping-draft.md) | Bản nháp gán quyền cho vai trò, **chưa ký**. Không bắt buộc: quyền giờ được cấp trên màn "Ma trận phân quyền" |
 | [authorization/role-mapping-template.md](authorization/role-mapping-template.md) | Mẫu trống của bản gán quyền |
+| [authorization/analysis-role-hierarchy-and-user-permissions.md](authorization/analysis-role-hierarchy-and-user-permissions.md) | **Bản phân tích chờ quyết định:** phân cấp role, quyền riêng theo user, xác định giáo viên theo quyền |
 | [authorization/ownership-register.md](authorization/ownership-register.md) | Sổ đăng ký quyền sở hữu dữ liệu theo tenant: các cổng phải qua trước khi backfill `TenantId` (Phase 4) |
 
 Script SQL và công cụ không còn nằm trong `docs/`: tất cả ở [`../database/`](../database/), xem [database.md](database.md).

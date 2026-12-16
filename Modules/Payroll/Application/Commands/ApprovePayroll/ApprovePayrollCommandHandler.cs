@@ -43,7 +43,7 @@ namespace Modules.Payroll.Application.Commands.ApprovePayroll
                 .Select(p => p.TeacherId)
                 .ToListAsync(cancellationToken);
             var closing = await _timesheets.GetClosingStatusesAsync(request.Year, request.Month, cancellationToken);
-            var finalized = closing.Where(c => c.Value == TimesheetSubmissionStatus.Finalized).Select(c => c.Key).ToHashSet();
+            var ready = closing.Where(c => IsReadyForApproval(c.Value)).Select(c => c.Key).ToHashSet();
 
             var skipped = new List<PayrollSkippedDTO>();
             var done = 0;
@@ -51,7 +51,7 @@ namespace Modules.Payroll.Application.Commands.ApprovePayroll
             foreach (var id in ids)
             {
                 if (approved.Contains(id)) { skipped.Add(new(id, "Đã được duyệt trước đó.")); continue; }
-                if (!finalized.Contains(id)) { skipped.Add(new(id, "Tháng này chưa được chốt công.")); continue; }
+                if (!ready.Contains(id)) { skipped.Add(new(id, "Giáo viên chưa submit bảng công tháng này.")); continue; }
                 if (!live.TryGetValue(id, out var pay)) { skipped.Add(new(id, "Không có buổi dạy nào trong tháng.")); continue; }
 
                 await _unitOfWork.PayrollPayments.AddAsync(new PayrollPayment

@@ -37,7 +37,8 @@ namespace Infrastructure
             services.AddScoped<IRepository<Announcement>, Repository<Announcement>>();
             services.AddScoped<IUnitOfWork, UnitOfWork>();
 
-            services.AddScoped<IUserDirectory, UserDirectory>();
+            // Users come from the auth service's internal directory API, never its tables.
+            services.AddScoped<IUserDirectory, AuthServiceUserDirectory>();
             services.AddScoped<ICurrentUserService, CurrentUserService>();
             // Singleton: it holds no per-request state, and notification mail is sent in the background after the request ends.
             services.AddSingleton<IEmailSender, SmtpEmailSender>();

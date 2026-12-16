@@ -63,7 +63,7 @@ namespace Modules.Timesheet.Application.Commands.SubmitTimesheetMonth
                 await _unitOfWork.TimesheetSubmissions.UpdateAsync(submission);
             }
 
-            var me = await _directory.FindByIdAsync(teacherId, cancellationToken);
+            var me = await _directory.FindByIdAsync(user.TenantId, teacherId, cancellationToken);
             var name = me?.DisplayName ?? user.Username;
             // Those who can finalize the month are told it was submitted (ADMIN holds that permission too).
             var admins = await _directory.GetByPermissionAsync(user.TenantId, TimesheetAuthorizationCatalog.Finalize, includeAdministrators: true, cancellationToken);

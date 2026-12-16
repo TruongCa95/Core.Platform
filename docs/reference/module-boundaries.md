@@ -21,9 +21,10 @@ The rule is checked by `Tests/TimeSheetManagement.Tests/Architecture/ModuleBound
 | Payroll | `Salaries`, `KPICriterias`, `KPIScales`, `TeacherClassMonthlyKPIs`, `TaxContractTypes`, `TaxRules`, `TeacherTaxProfiles`, `PayrollPayments`, `RevenueEntries` |
 | Notification | `Notifications`, `Announcements` |
 
-Users, roles and permissions belong to the auth service (`IUserDirectory`). Today it reads the auth tables in the
-shared database; when the auth database is split it will call the auth service's internal API instead (decided,
-deferred).
+Users, roles and permissions belong to the auth service. Core reads them only through `IUserDirectory`, implemented by
+`Infrastructure/Identity/AuthServiceUserDirectory`, which calls the auth service's internal directory API
+(`/internal/directory/**`, scope `directory.read`; done 2026-12-16). Core no longer reads any auth table, so the auth
+database can be split off without changes here.
 
 ## Project references (no cycles allowed)
 

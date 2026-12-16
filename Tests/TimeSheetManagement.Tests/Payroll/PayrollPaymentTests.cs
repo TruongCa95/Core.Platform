@@ -96,12 +96,37 @@ public class PayrollPaymentTests
     }
 
     [Fact]
-    public async Task OnlyFinalizedMonthsAreApprovedAndTheAmountsAreFrozen()
+    public async Task SubmittedAndFinalizedMonthsAreApproved()
     {
+        // _t1 is finalized; _t2 has only submitted (the closing date may not have come yet): both can be approved.
+        var result = await Approve(_t1, _t2);
+
+        Assert.Equal(2, result.Done);
+        Assert.Empty(result.Skipped);
+        Assert.Equal(PayrollPaymentStatus.Approved, PaymentOf(_t2).Status);
+    }
+
+    [Fact]
+    public async Task MonthsNotHandedInAreNotApproved()
+    {
+        // Reopened for changes: the teacher can edit again, so the pay is not settled.
+        _uow.TimesheetSubmissions.As().Items.Single(s => s.TeacherId == _t2).Status = TimesheetSubmissionStatus.Reopened;
+
+        var result = await Approve(_t1, _t2);
+        var skipped = Assert.Single(result.Skipped);
+
+        Assert.Equal(1, result.Done);
+        Assert.Equal((_t2, "Giáo viên chưa submit bảng công tháng này."), (skipped.TeacherId, skipped.Reason));
+        Assert.False((await Report()).Rows.Single(r => r.TeacherId == _t2).CanApprove);
+    }
+
+    [Fact]
+    public async Task ApprovedAmountsAreFrozen()
+    {
+        _uow.TimesheetSubmissions.As().Items.Single(s => s.TeacherId == _t2).Status = TimesheetSubmissionStatus.Reopened;
         var result = await Approve(_t1, _t2);
 
         Assert.Equal(1, result.Done);
-        Assert.Equal(_t2, Assert.Single(result.Skipped).TeacherId);
         Assert.Equal((PayrollPaymentStatus.Approved, 406_700m), (PaymentOf(_t1).Status, PaymentOf(_t1).Net));
 
         // A rate changed after approval does not change what was approved; the report shows the drift.
@@ -189,9 +214,7 @@ public class PayrollPaymentTests
     internal sealed class FakeDirectory : IUserDirectory
     {
         public readonly Dictionary<Guid, DirectoryUser> Users = new();
-        public Task<DirectoryUser?> FindByUsernameAsync(string tenantId, string username, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Users.Values.FirstOrDefault(u => u.Username == username));
-        public Task<DirectoryUser?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(Users.GetValueOrDefault(id));
+        public Task<DirectoryUser?> FindByIdAsync(string tenantId, Guid id, CancellationToken cancellationToken = default) => Task.FromResult(Users.GetValueOrDefault(id));
         public Task<IReadOnlyList<DirectoryUser>> GetAllAsync(string tenantId, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<DirectoryUser>>(Users.Values.ToList());
         public Task<IReadOnlyList<DirectoryUser>> GetByIdsAsync(string tenantId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default) =>

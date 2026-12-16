@@ -44,5 +44,14 @@ namespace Modules.Payroll.Application.Services
                 .FirstOrDefaultAsync(p => p.IsActive && p.TeacherId == teacherId && p.Year == year && p.Month == month, cancellationToken);
             return payment?.Status;
         }
+
+        public async Task<IReadOnlyDictionary<Guid, PayrollPaymentStatus>> GetStatusesAsync(int year, int month, CancellationToken cancellationToken = default)
+        {
+            var payments = await _unitOfWork.PayrollPayments.GetAll()
+                .Where(p => p.IsActive && p.Year == year && p.Month == month)
+                .Select(p => new { p.TeacherId, p.Status })
+                .ToListAsync(cancellationToken);
+            return payments.GroupBy(p => p.TeacherId).ToDictionary(g => g.Key, g => g.First().Status);
+        }
     }
 }

@@ -93,19 +93,27 @@ public sealed class AuthServiceContextSource : IAuthorizationContextSource
 }
 
 /// <summary>
-/// This API's service token for the Auth service (client_credentials, HTTP Basic). Cached in memory until shortly
-/// before it expires; at most one token request runs at a time. Singleton.
+/// This API's service tokens for the Auth service (client_credentials, HTTP Basic), one per scope set. Each is cached
+/// in memory until shortly before it expires; at most one token request runs at a time. Singleton.
+/// <para>
+/// The authorization scopes and the directory scope are separate tokens on purpose: the Auth service refuses a token
+/// request that names a scope the client is not allowed, so a client not yet allowed directory.read must not lose
+/// authorization (every request) along with the directory.
+/// </para>
 /// </summary>
 public sealed class ServiceTokenProvider
 {
+    /// <summary>Scopes of the authorization calls (context and policy version).</summary>
     public const string Scopes = "authz.context.read authz.version.read";
+
+    /// <summary>Scope of the user directory (/internal/directory/**).</summary>
+    public const string DirectoryScopes = "directory.read";
 
     private readonly IHttpClientFactory _httpClients;
     private readonly IOptionsMonitor<PolicyEnforcementOptions> _options;
     private readonly TimeProvider _clock;
     private readonly SemaphoreSlim _lock = new(1, 1);
-    private string? _token;
-    private DateTimeOffset _renewAt;
+    private readonly Dictionary<string, (string Token, DateTimeOffset RenewAt)> _tokens = new(StringComparer.Ordinal);
 
     public ServiceTokenProvider(IHttpClientFactory httpClients, IOptionsMonitor<PolicyEnforcementOptions> options, TimeProvider clock)
     {
@@ -118,14 +126,18 @@ public sealed class ServiceTokenProvider
         [property: JsonPropertyName("access_token")] string AccessToken,
         [property: JsonPropertyName("expires_in")] int ExpiresIn);
 
-    public async Task<string> GetAsync(bool forceNew, CancellationToken cancellationToken)
+    /// <summary>A token with the authorization scopes.</summary>
+    public Task<string> GetAsync(bool forceNew, CancellationToken cancellationToken) => GetAsync(Scopes, forceNew, cancellationToken);
+
+    /// <summary>A token with exactly <paramref name="scopes"/> (space-separated).</summary>
+    public async Task<string> GetAsync(string scopes, bool forceNew, CancellationToken cancellationToken)
     {
-        if (!forceNew && _token is { } cached && _clock.GetUtcNow() < _renewAt) return cached;
+        if (!forceNew && TryCached(scopes, out var cached)) return cached;
 
         await _lock.WaitAsync(cancellationToken);
         try
         {
-            if (!forceNew && _token is { } current && _clock.GetUtcNow() < _renewAt) return current;
+            if (!forceNew && TryCached(scopes, out var current)) return current;
 
             var options = _options.CurrentValue;
             var client = _httpClients.CreateClient(AuthServiceContextSource.HttpClientName);
@@ -135,7 +147,7 @@ public sealed class ServiceTokenProvider
                 Content = new FormUrlEncodedContent(new Dictionary<string, string>
                 {
                     ["grant_type"] = "client_credentials",
-                    ["scope"] = Scopes
+                    ["scope"] = scopes
                 })
             };
             // RFC 6749 §2.3.1: id and secret are form-encoded before Basic encoding.
@@ -150,13 +162,26 @@ public sealed class ServiceTokenProvider
 
             var lifetime = TimeSpan.FromSeconds(body.ExpiresIn);
             var margin = TimeSpan.FromSeconds(Math.Min(30, body.ExpiresIn / 2.0));
-            _token = body.AccessToken;
-            _renewAt = _clock.GetUtcNow() + lifetime - margin;
-            return _token;
+            lock (_tokens) _tokens[scopes] = (body.AccessToken, _clock.GetUtcNow() + lifetime - margin);
+            return body.AccessToken;
         }
         finally
         {
             _lock.Release();
         }
+    }
+
+    private bool TryCached(string scopes, out string token)
+    {
+        lock (_tokens)
+        {
+            if (_tokens.TryGetValue(scopes, out var entry) && _clock.GetUtcNow() < entry.RenewAt)
+            {
+                token = entry.Token;
+                return true;
+            }
+        }
+        token = string.Empty;
+        return false;
     }
 }
