@@ -1,6 +1,8 @@
+using BuildingBlocks.Helpers;
 using Domain.Entities.TimeSheet;
 using Domain.Repositories;
 using MediatR;
+using Modules.Classroom.Contracts;
 using System.Linq;
 using Modules.Timesheet.Application.Helpers;
 
@@ -9,10 +11,12 @@ namespace Modules.Timesheet.Application.Commands.UpdateTimeSheetSchedule
     public class UpdateTimeSheetScheduleCommandHandler : IRequestHandler<UpdateTimeSheetScheduleCommand, bool>
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IClassroomQueries _classrooms;
 
-        public UpdateTimeSheetScheduleCommandHandler(IUnitOfWork unitOfWork)
+        public UpdateTimeSheetScheduleCommandHandler(IUnitOfWork unitOfWork, IClassroomQueries classrooms)
         {
             _unitOfWork = unitOfWork;
+            _classrooms = classrooms;
         }
 
         public async Task<bool> Handle(UpdateTimeSheetScheduleCommand request, CancellationToken cancellationToken)
@@ -24,13 +28,13 @@ namespace Modules.Timesheet.Application.Commands.UpdateTimeSheetSchedule
             }
 
             // Quy tắc nghiệp vụ: Nếu thời gian đã qua ngày lên lịch (ngày trong quá khứ) thì không cho phép sửa.
-            if (schedule.ScheduledDate.Date < DateTime.Today)
+            if (schedule.ScheduledDate.Date < VietnamTime.Today)
             {
                 throw new ArgumentException("Không thể chỉnh sửa lịch giảng dạy của ngày đã qua.");
             }
 
             // Ngày lên lịch mới cũng không được phép chọn ngày trong quá khứ
-            if (request.ScheduledDate.Date < DateTime.Today)
+            if (request.ScheduledDate.Date < VietnamTime.Today)
             {
                 throw new ArgumentException("Ngày lên lịch mới không thể là ngày trong quá khứ.");
             }
@@ -103,7 +107,7 @@ namespace Modules.Timesheet.Application.Commands.UpdateTimeSheetSchedule
                                 Name = TimeHelper.GenerateTimesheetName(request.ScheduledDate),
                                 Date = request.ScheduledDate.Date,
                                 Description = lastTimeSheet.Description ?? string.Empty,
-                                CreatedDate = DateTime.Now
+                                CreatedDate = DateTime.UtcNow
                             };
 
                             var newClassRoomTimeSheet = new ClassRoomTimeSheet
@@ -112,8 +116,8 @@ namespace Modules.Timesheet.Application.Commands.UpdateTimeSheetSchedule
                                 TimeSheetId = newTimeSheet.Id,
                                 ClassRoomId = request.ClassroomId,
                                 NumberOfStudent = lastClassRoomTimeSheet.NumberOfStudent,
-                                TeacherId = await TimeSheetScheduleHelper.ResolveSubstituteTeacherAsync(_unitOfWork, request.ClassroomId, request.TeacherId),
-                                CreatedDate = DateTime.Now
+                                TeacherId = await TimeSheetScheduleHelper.ResolveSubstituteTeacherAsync(_classrooms, request.ClassroomId, request.TeacherId),
+                                CreatedDate = DateTime.UtcNow
                             };
 
                             var newReviews = previousReviews.Select(r => new TimesheetReview
@@ -123,7 +127,7 @@ namespace Modules.Timesheet.Application.Commands.UpdateTimeSheetSchedule
                                 TimesheetId = newTimeSheet.Id,
                                 Review = string.Empty,
                                 Progress = 0,
-                                CreatedDate = DateTime.Now
+                                CreatedDate = DateTime.UtcNow
                             }).ToList();
 
                             await _unitOfWork.TimeSheets.AddAsync(newTimeSheet);
@@ -137,7 +141,7 @@ namespace Modules.Timesheet.Application.Commands.UpdateTimeSheetSchedule
                     // Only date changed, update the timesheet date
                     targetTimeSheet.Date = request.ScheduledDate.Date;
                     targetTimeSheet.Name = TimeHelper.GenerateTimesheetName(request.ScheduledDate.Date);
-                    targetTimeSheet.UpdatedDate = DateTime.Now;
+                    targetTimeSheet.UpdatedDate = DateTime.UtcNow;
                     await _unitOfWork.TimeSheets.UpdateAsync(targetTimeSheet);
                 }
             }
@@ -150,7 +154,7 @@ namespace Modules.Timesheet.Application.Commands.UpdateTimeSheetSchedule
                 var sameDayIds = sameDay.Select(x => x.Id).ToList();
                 var links = await _unitOfWork.ClassRoomTimeSheets
                     .GetListByConditionAsync(x => x.ClassRoomId == schedule.ClassroomId);
-                var substitute = await TimeSheetScheduleHelper.ResolveSubstituteTeacherAsync(_unitOfWork, request.ClassroomId, request.TeacherId);
+                var substitute = await TimeSheetScheduleHelper.ResolveSubstituteTeacherAsync(_classrooms, request.ClassroomId, request.TeacherId);
                 foreach (var link in links.Where(l => l.TimeSheetId.HasValue && sameDayIds.Contains(l.TimeSheetId.Value)))
                 {
                     link.TeacherId = substitute;
@@ -165,7 +169,7 @@ namespace Modules.Timesheet.Application.Commands.UpdateTimeSheetSchedule
             schedule.EndTime = end;
             schedule.RoomName = request.RoomName;
             schedule.Note = request.Note;
-            schedule.UpdatedDate = DateTime.Now;
+            schedule.UpdatedDate = DateTime.UtcNow;
 
             await _unitOfWork.TimeSheetSchedules.UpdateAsync(schedule);
             await _unitOfWork.CompleteAsync();

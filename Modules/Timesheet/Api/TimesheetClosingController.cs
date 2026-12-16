@@ -1,62 +1,89 @@
+using BuildingBlocks.Security;
+using Infrastructure.Command;
+using Infrastructure.Query;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Modules.Timesheet.Application.Services;
+using Modules.Timesheet.Application.Commands.FinalizeTimesheetMonth;
+using Modules.Timesheet.Application.Commands.ReopenTimesheetMonth;
+using Modules.Timesheet.Application.Commands.SetTimesheetPeriodLock;
+using Modules.Timesheet.Application.Commands.SubmitTimesheetMonth;
+using Modules.Timesheet.Application.Queries.GetListTimesheetSubmission;
+using Modules.Timesheet.Application.Queries.GetMonthClosingStatus;
+using Modules.Timesheet.Authorization;
+using Modules.Timesheet.Contracts;
 
 namespace Modules.Timesheet.Api
 {
-    /// <summary>Month closing: the admin locks a month, teachers review and submit it, the admin finalizes or reopens it.</summary>
+    /// <summary>
+    /// Month closing: the admin sets the closing date, teachers review and submit their month, the admin finalizes or
+    /// reopens it.
+    /// </summary>
     [ApiController]
     [Authorize]
     [Route("api/TimesheetClosing")]
     public class TimesheetClosingController : ControllerBase
     {
-        private readonly ITimesheetClosingService _service;
+        private readonly ICommandRunner _command;
+        private readonly IQueryRunner _query;
 
-        public TimesheetClosingController(ITimesheetClosingService service) => _service = service;
-
-        public sealed record SetLockRequest(int Year, int Month, DateTimeOffset? LockAt, bool Notify = true);
-
-        public sealed record MonthRequest(int Year, int Month);
-
-        public sealed record TeacherMonthRequest(Guid TeacherId, int Year, int Month);
+        public TimesheetClosingController(ICommandRunner command, IQueryRunner query)
+        {
+            _command = command;
+            _query = query;
+        }
 
         /// <summary>Whether the month is locked and what the caller may do with it.</summary>
         [HttpGet("status")]
-        public async Task<ActionResult<MonthStatusDto>> GetStatus([FromQuery] int year, [FromQuery] int month, CancellationToken cancellationToken)
-            => Ok(await _service.GetStatusAsync(year, month, cancellationToken));
+        [HasPermission(TimesheetAuthorizationCatalog.ClosingView)]
+        public async Task<ActionResult<MonthStatusDto>> GetStatus([FromQuery] int year, [FromQuery] int month)
+        {
+            var result = await _query.Send(new GetMonthClosingStatusQuery { Year = year, Month = month });
+            return Ok(result);
+        }
 
         /// <summary>Admin: every teacher with their submission state for the month.</summary>
         [HttpGet("submissions")]
-        public async Task<ActionResult<IReadOnlyList<SubmissionRowDto>>> GetSubmissions([FromQuery] int year, [FromQuery] int month, CancellationToken cancellationToken)
-            => Ok(await _service.GetSubmissionsAsync(year, month, cancellationToken));
+        [HasPermission(TimesheetAuthorizationCatalog.SubmissionView)]
+        public async Task<ActionResult<List<SubmissionRowDto>>> GetSubmissions([FromQuery] int year, [FromQuery] int month)
+        {
+            var result = await _query.Send(new GetListTimesheetSubmissionQuery { Year = year, Month = month });
+            return Ok(result ?? new List<SubmissionRowDto>());
+        }
 
-        /// <summary>Admin: set (or clear, with a null lockAt) the moment the month locks for teachers.</summary>
+        /// <summary>Admin: set (or clear, with a null lockAt) the closing date of the month.</summary>
         [HttpPut("period")]
-        public async Task<ActionResult<MonthStatusDto>> SetLock([FromBody] SetLockRequest request, CancellationToken cancellationToken)
-            => Ok(await _service.SetLockAsync(request.Year, request.Month, request.LockAt?.UtcDateTime, request.Notify, cancellationToken));
+        [HasPermission(TimesheetAuthorizationCatalog.PeriodLock)]
+        public async Task<ActionResult<MonthStatusDto>> SetLock([FromBody] SetTimesheetPeriodLockCommand command)
+        {
+            var result = await _command.Send(command);
+            return Ok(result);
+        }
 
         /// <summary>Teacher: hand the reviewed month to the admin.</summary>
         [HttpPost("submit")]
-        public async Task<IActionResult> Submit([FromBody] MonthRequest request, CancellationToken cancellationToken)
+        [HasPermission(TimesheetAuthorizationCatalog.Submit)]
+        public async Task<IActionResult> Submit([FromBody] SubmitTimesheetMonthCommand command)
         {
-            await _service.SubmitAsync(request.Year, request.Month, cancellationToken);
-            return Ok(true);
+            var result = await _command.Send(command);
+            return Ok(result);
         }
 
         /// <summary>Admin: close the month for a teacher ("chốt công").</summary>
         [HttpPost("finalize")]
-        public async Task<IActionResult> Finalize([FromBody] TeacherMonthRequest request, CancellationToken cancellationToken)
+        [HasPermission(TimesheetAuthorizationCatalog.Finalize)]
+        public async Task<IActionResult> Finalize([FromBody] FinalizeTimesheetMonthCommand command)
         {
-            await _service.FinalizeAsync(request.TeacherId, request.Year, request.Month, cancellationToken);
-            return Ok(true);
+            var result = await _command.Send(command);
+            return Ok(result);
         }
 
         /// <summary>Admin: let a teacher edit a locked month again.</summary>
         [HttpPost("reopen")]
-        public async Task<IActionResult> Reopen([FromBody] TeacherMonthRequest request, CancellationToken cancellationToken)
+        [HasPermission(TimesheetAuthorizationCatalog.Reopen)]
+        public async Task<IActionResult> Reopen([FromBody] ReopenTimesheetMonthCommand command)
         {
-            await _service.ReopenAsync(request.TeacherId, request.Year, request.Month, cancellationToken);
-            return Ok(true);
+            var result = await _command.Send(command);
+            return Ok(result);
         }
     }
 }

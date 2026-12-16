@@ -2,7 +2,6 @@ using Domain.Repositories;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Modules.Payroll.Contracts;
-using Modules.Payroll.Contracts;
 
 namespace Modules.Payroll.Application.Queries.GetListTeacherClassMonthlyKPI
 {

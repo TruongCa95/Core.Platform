@@ -21,4 +21,9 @@
     <ProjectReference Include="..\SharedKernel\SharedKernel.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Phase 2 tests inspect the authorization caches (sizes) without making them public. -->
+    <InternalsVisibleTo Include="TimeSheetManagement.Tests" />
+  </ItemGroup>
+
 </Project>

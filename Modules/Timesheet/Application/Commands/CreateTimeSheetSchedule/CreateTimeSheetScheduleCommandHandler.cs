@@ -1,6 +1,7 @@
 using Domain.Entities.TimeSheet;
 using Domain.Repositories;
 using MediatR;
+using Modules.Classroom.Contracts;
 using Modules.Timesheet.Application.Helpers;
 using System.Linq;
 
@@ -9,10 +10,12 @@ namespace Modules.Timesheet.Application.Commands.CreateTimeSheetSchedule
     public class CreateTimeSheetScheduleCommandHandler : IRequestHandler<CreateTimeSheetScheduleCommand, Guid>
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IClassroomQueries _classrooms;
 
-        public CreateTimeSheetScheduleCommandHandler(IUnitOfWork unitOfWork)
+        public CreateTimeSheetScheduleCommandHandler(IUnitOfWork unitOfWork, IClassroomQueries classrooms)
         {
             _unitOfWork = unitOfWork;
+            _classrooms = classrooms;
         }
 
         public async Task<Guid> Handle(CreateTimeSheetScheduleCommand request, CancellationToken cancellationToken)
@@ -32,12 +35,12 @@ namespace Modules.Timesheet.Application.Commands.CreateTimeSheetSchedule
                 Note = request.Note,
                 Status = 0,
                 IsActive = true,
-                CreatedDate = DateTime.Now
+                CreatedDate = DateTime.UtcNow
             };
 
             await _unitOfWork.TimeSheetSchedules.AddAsync(entity);
 
-            await TimeSheetScheduleHelper.CreateAutoTimeSheetAsync(_unitOfWork, request.ClassroomId, request.ScheduledDate, request.TeacherId);
+            await TimeSheetScheduleHelper.CreateAutoTimeSheetAsync(_unitOfWork, _classrooms, request.ClassroomId, request.ScheduledDate, request.TeacherId);
 
             await _unitOfWork.CompleteAsync();
 

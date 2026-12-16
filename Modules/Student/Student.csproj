@@ -18,6 +18,7 @@
     <ProjectReference Include="..\..\BuildingBlocks\BuildingBlocks.csproj" />
     <ProjectReference Include="..\..\SharedKernel\SharedKernel.csproj" />
     <ProjectReference Include="..\..\Domain\Domain.csproj" />
+    <ProjectReference Include="..\Classroom\Classroom.csproj" />
   </ItemGroup>
 
 </Project>

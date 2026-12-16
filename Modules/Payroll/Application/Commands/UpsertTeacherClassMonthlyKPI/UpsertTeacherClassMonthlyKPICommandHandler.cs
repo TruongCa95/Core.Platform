@@ -1,6 +1,7 @@
 using Domain.Entities.TimeSheet;
 using Domain.Repositories;
 using MediatR;
+using Modules.Classroom.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace Modules.Payroll.Application.Commands.UpsertTeacherClassMonthlyKPI
@@ -8,18 +9,21 @@ namespace Modules.Payroll.Application.Commands.UpsertTeacherClassMonthlyKPI
     public class UpsertTeacherClassMonthlyKPICommandHandler : IRequestHandler<UpsertTeacherClassMonthlyKPICommand, Guid>
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IClassroomQueries _classrooms;
 
-        public UpsertTeacherClassMonthlyKPICommandHandler(IUnitOfWork unitOfWork)
+        public UpsertTeacherClassMonthlyKPICommandHandler(IUnitOfWork unitOfWork, IClassroomQueries classrooms)
         {
             _unitOfWork = unitOfWork;
+            _classrooms = classrooms;
         }
 
         public async Task<Guid> Handle(UpsertTeacherClassMonthlyKPICommand request, CancellationToken cancellationToken)
         {
-            var classroom = await _unitOfWork.Classrooms.GetByIdAsync(request.ClassroomId);
-            if (classroom == null || classroom.Status != Domain.Enums.ClassRoomStatusEnums.Active)
+            var classroom = await _classrooms.FindAsync(request.ClassroomId, cancellationToken)
+                            ?? throw new KeyNotFoundException("Không tìm thấy lớp học.");
+            if (classroom.IsDeleted || classroom.Status != Domain.Enums.ClassRoomStatusEnums.Active)
             {
-                return Guid.Empty;
+                throw new ArgumentException("Chỉ được đánh giá KPI cho các lớp học có trạng thái Hoạt động.");
             }
 
             var existing = await _unitOfWork.TeacherClassMonthlyKPIs.GetAll()

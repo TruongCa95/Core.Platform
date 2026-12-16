@@ -1,3 +1,4 @@
+using Domain.Entities.Payroll;
 using Domain.Entities.TimeSheet;
 using Infrastructure.Database.Seeds;
 using Microsoft.EntityFrameworkCore;
@@ -37,6 +38,16 @@ namespace Infrastructure.Database
         public DbSet<AppNotification> Notifications { get; set; }
 
         public DbSet<Announcement> Announcements { get; set; }
+
+        public DbSet<TaxContractType> TaxContractTypes { get; set; }
+
+        public DbSet<TaxRule> TaxRules { get; set; }
+
+        public DbSet<TeacherTaxProfile> TeacherTaxProfiles { get; set; }
+
+        public DbSet<PayrollPayment> PayrollPayments { get; set; }
+
+        public DbSet<RevenueEntry> RevenueEntries { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -89,7 +100,35 @@ namespace Infrastructure.Database
                 sc.HasOne(x => x.Students).WithMany().HasForeignKey(x => x.StudentId);
             });
 
+            modelBuilder.Entity<TaxContractType>().HasIndex(e => e.Code).IsUnique();
+            modelBuilder.Entity<TaxRule>(entity =>
+            {
+                entity.HasIndex(e => new { e.ContractTypeId, e.EffectiveYear, e.EffectiveMonth }).IsUnique();
+                entity.Property(e => e.Rate).HasColumnType("decimal(9,6)");
+                entity.Property(e => e.Threshold).HasColumnType("decimal(18,2)");
+                entity.Property(e => e.PersonalDeduction).HasColumnType("decimal(18,2)");
+                entity.Property(e => e.DependentDeduction).HasColumnType("decimal(18,2)");
+                entity.Property(e => e.BracketsJson).HasColumnType("longtext");
+            });
+            modelBuilder.Entity<TeacherTaxProfile>().HasIndex(e => new { e.TeacherId, e.EffectiveYear, e.EffectiveMonth }).IsUnique();
+
+            modelBuilder.Entity<PayrollPayment>(entity =>
+            {
+                entity.HasIndex(e => new { e.TeacherId, e.Year, e.Month }).IsUnique();
+                entity.HasIndex(e => new { e.Year, e.Month });
+                entity.Property(e => e.Gross).HasColumnType("decimal(18,2)");
+                entity.Property(e => e.Tax).HasColumnType("decimal(18,2)");
+                entity.Property(e => e.Net).HasColumnType("decimal(18,2)");
+                entity.Property(e => e.LinesJson).HasColumnType("longtext");
+            });
+            modelBuilder.Entity<RevenueEntry>(entity =>
+            {
+                entity.HasIndex(e => new { e.Year, e.Month });
+                entity.Property(e => e.Amount).HasColumnType("decimal(18,2)");
+            });
+
             modelBuilder.SeedKPICriteriaAndScales();
+            modelBuilder.SeedDefaultTax();
         }
     }
 }

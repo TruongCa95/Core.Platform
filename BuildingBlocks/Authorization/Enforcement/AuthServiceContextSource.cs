@@ -1,0 +1,162 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json.Serialization;
+using Microsoft.Extensions.Options;
+
+namespace BuildingBlocks.Authorization.Enforcement;
+
+/// <summary>
+/// Calls the Auth service's internal authorization API with this API's own service token (client_credentials).
+/// The HTTP client has short timeouts (1 s connect, 2 s total), so an unreachable Auth service fails fast and the
+/// request is denied rather than held. Tokens are never logged.
+/// </summary>
+public sealed class AuthServiceContextSource : IAuthorizationContextSource
+{
+    public const string HttpClientName = "auth-service-authz";
+
+    private readonly IHttpClientFactory _httpClients;
+    private readonly ServiceTokenProvider _tokens;
+    private readonly IOptionsMonitor<PolicyEnforcementOptions> _options;
+
+    public AuthServiceContextSource(IHttpClientFactory httpClients, ServiceTokenProvider tokens, IOptionsMonitor<PolicyEnforcementOptions> options)
+    {
+        _httpClients = httpClients;
+        _tokens = tokens;
+        _options = options;
+    }
+
+    private sealed record VersionResponse(
+        [property: JsonPropertyName("tenantId")] string TenantId,
+        [property: JsonPropertyName("version")] long Version);
+
+    private sealed record ContextResponse(
+        [property: JsonPropertyName("tenantId")] string TenantId,
+        [property: JsonPropertyName("userId")] Guid UserId,
+        [property: JsonPropertyName("version")] long Version,
+        [property: JsonPropertyName("userActive")] bool UserActive,
+        [property: JsonPropertyName("tenantActive")] bool TenantActive,
+        [property: JsonPropertyName("permissions")] string[]? Permissions,
+        [property: JsonPropertyName("roles")] string[]? Roles);
+
+    public async Task<long> GetTenantVersionAsync(string tenantId, CancellationToken cancellationToken)
+    {
+        using var response = await SendAsync(
+            () => new HttpRequestMessage(HttpMethod.Get, $"internal/authz/tenants/{Uri.EscapeDataString(tenantId)}/version"),
+            cancellationToken);
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<VersionResponse>(cancellationToken)
+                   ?? throw new InvalidOperationException("Empty version response.");
+        if (!string.Equals(body.TenantId, tenantId, StringComparison.Ordinal) || body.Version < 0)
+            throw new InvalidOperationException("The version response is for another tenant or invalid.");
+        return body.Version;
+    }
+
+    public async Task<AuthorizationContextSnapshot> GetContextAsync(string subjectToken, CancellationToken cancellationToken)
+    {
+        using var response = await SendAsync(
+            () => new HttpRequestMessage(HttpMethod.Post, "internal/authz/context")
+            {
+                Content = JsonContent.Create(new { subjectToken })
+            },
+            cancellationToken);
+        if (response.StatusCode == HttpStatusCode.BadRequest)
+            throw new SubjectRejectedException("The Auth service refused the subject token.");
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<ContextResponse>(cancellationToken)
+                   ?? throw new InvalidOperationException("Empty context response.");
+        if (string.IsNullOrWhiteSpace(body.TenantId) || body.UserId == Guid.Empty || body.Version < 0)
+            throw new InvalidOperationException("The context response is incomplete.");
+
+        return new AuthorizationContextSnapshot(
+            body.TenantId, body.UserId, body.Version, body.UserActive, body.TenantActive,
+            new HashSet<string>(body.Permissions ?? Array.Empty<string>(), StringComparer.Ordinal),
+            body.Roles ?? Array.Empty<string>());
+    }
+
+    /// <summary>Sends with the service token; a 401 (e.g. the Auth service rotated its key) retries once with a new token.</summary>
+    private async Task<HttpResponseMessage> SendAsync(Func<HttpRequestMessage> build, CancellationToken cancellationToken)
+    {
+        var client = _httpClients.CreateClient(HttpClientName);
+        client.BaseAddress ??= new Uri(_options.CurrentValue.ServiceBaseUrl!.TrimEnd('/') + "/");
+        for (var attempt = 0; ; attempt++)
+        {
+            var token = await _tokens.GetAsync(forceNew: attempt > 0, cancellationToken);
+            using var request = build();
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            var response = await client.SendAsync(request, cancellationToken);
+            if (response.StatusCode != HttpStatusCode.Unauthorized || attempt > 0) return response;
+            response.Dispose();
+        }
+    }
+}
+
+/// <summary>
+/// This API's service token for the Auth service (client_credentials, HTTP Basic). Cached in memory until shortly
+/// before it expires; at most one token request runs at a time. Singleton.
+/// </summary>
+public sealed class ServiceTokenProvider
+{
+    public const string Scopes = "authz.context.read authz.version.read";
+
+    private readonly IHttpClientFactory _httpClients;
+    private readonly IOptionsMonitor<PolicyEnforcementOptions> _options;
+    private readonly TimeProvider _clock;
+    private readonly SemaphoreSlim _lock = new(1, 1);
+    private string? _token;
+    private DateTimeOffset _renewAt;
+
+    public ServiceTokenProvider(IHttpClientFactory httpClients, IOptionsMonitor<PolicyEnforcementOptions> options, TimeProvider clock)
+    {
+        _httpClients = httpClients;
+        _options = options;
+        _clock = clock;
+    }
+
+    private sealed record TokenResponse(
+        [property: JsonPropertyName("access_token")] string AccessToken,
+        [property: JsonPropertyName("expires_in")] int ExpiresIn);
+
+    public async Task<string> GetAsync(bool forceNew, CancellationToken cancellationToken)
+    {
+        if (!forceNew && _token is { } cached && _clock.GetUtcNow() < _renewAt) return cached;
+
+        await _lock.WaitAsync(cancellationToken);
+        try
+        {
+            if (!forceNew && _token is { } current && _clock.GetUtcNow() < _renewAt) return current;
+
+            var options = _options.CurrentValue;
+            var client = _httpClients.CreateClient(AuthServiceContextSource.HttpClientName);
+            client.BaseAddress ??= new Uri(options.ServiceBaseUrl!.TrimEnd('/') + "/");
+            using var request = new HttpRequestMessage(HttpMethod.Post, "oauth2/token")
+            {
+                Content = new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["grant_type"] = "client_credentials",
+                    ["scope"] = Scopes
+                })
+            };
+            // RFC 6749 §2.3.1: id and secret are form-encoded before Basic encoding.
+            var credentials = Uri.EscapeDataString(options.ClientId!) + ":" + Uri.EscapeDataString(options.ClientSecret!);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(credentials)));
+
+            using var response = await client.SendAsync(request, cancellationToken);
+            response.EnsureSuccessStatusCode();
+            var body = await response.Content.ReadFromJsonAsync<TokenResponse>(cancellationToken);
+            if (body == null || string.IsNullOrWhiteSpace(body.AccessToken) || body.ExpiresIn <= 0)
+                throw new InvalidOperationException("The token response is incomplete.");
+
+            var lifetime = TimeSpan.FromSeconds(body.ExpiresIn);
+            var margin = TimeSpan.FromSeconds(Math.Min(30, body.ExpiresIn / 2.0));
+            _token = body.AccessToken;
+            _renewAt = _clock.GetUtcNow() + lifetime - margin;
+            return _token;
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+}

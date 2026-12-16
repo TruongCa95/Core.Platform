@@ -2,6 +2,7 @@ using Domain.Repositories;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Modules.Classroom.Contracts;
+using Modules.Student.Contracts;
 using Modules.Timesheet.Contracts;
 
 namespace Modules.Timesheet.Application.Validators
@@ -108,7 +109,8 @@ namespace Modules.Timesheet.Application.Validators
 
         public static void Apply<T>(
             AbstractValidator<T> validator,
-            IUnitOfWork unitOfWork,
+            IClassroomQueries classQueries,
+            IStudentQueries studentQueries,
             Func<T, List<ClassroomDTO>?> classrooms,
             Func<T, List<TimesheetReviewDTO>?> reviews)
         {
@@ -119,24 +121,16 @@ namespace Modules.Timesheet.Application.Validators
                 if (rooms.Count == 0) return;
 
                 var ids = rooms.Select(r => r.ClassroomId).Distinct().ToList();
-                var classes = (await unitOfWork.Classrooms.GetAll()
-                        .Where(c => ids.Contains(c.Id))
-                        .Select(c => new { c.Id, c.ClassCode, c.NumberOfStudent })
-                        .ToListAsync(cancellationToken))
+                // Classes, students and enrolments belong to other modules: asked through their Contracts.
+                var classes = (await classQueries.GetByIdsAsync(ids, cancellationToken))
                     .ToDictionary(c => c.Id, c => new ClassInfo(c.ClassCode, c.NumberOfStudent));
 
                 var selectedIds = rows.Select(r => r.StudentId).Where(id => id != Guid.Empty).Distinct().ToList();
-                var enrolments = await unitOfWork.StudentClasses.GetAll()
-                    .Where(sc => sc.IsActive && ids.Contains(sc.ClassId) && selectedIds.Contains(sc.StudentId))
-                    .Select(sc => new { sc.ClassId, sc.StudentId })
-                    .ToListAsync(cancellationToken);
+                var enrolments = await studentQueries.GetActiveEnrolmentsAsync(ids, selectedIds, cancellationToken);
                 var enrolledByClass = enrolments
                     .GroupBy(e => e.ClassId)
                     .ToDictionary(g => g.Key, g => g.Select(e => e.StudentId).ToHashSet());
-                var students = await unitOfWork.Students.GetAll()
-                    .Where(s => selectedIds.Contains(s.Id))
-                    .Select(s => new { s.Id, s.Name, s.IsActive })
-                    .ToListAsync(cancellationToken);
+                var students = await studentQueries.GetByIdsAsync(selectedIds, cancellationToken);
                 var studentNames = students.ToDictionary(s => s.Id, s => s.Name);
                 var inactiveStudentIds = students.Where(s => !s.IsActive).Select(s => s.Id).ToHashSet();
 

@@ -20,6 +20,7 @@
     <ProjectReference Include="..\..\SharedKernel\SharedKernel.csproj" />
     <ProjectReference Include="..\Classroom\Classroom.csproj" />
     <ProjectReference Include="..\Payroll\Payroll.csproj" />
+    <ProjectReference Include="..\Student\Student.csproj" />
   </ItemGroup>
 
 </Project>

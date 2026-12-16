@@ -1,72 +1,54 @@
-using BuildingBlocks.Identity;
-using Domain.Repositories;
+using BuildingBlocks.Authorization.Enforcement;
+using Infrastructure.Command;
+using Infrastructure.Query;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using Modules.Notification.Application.Commands.MarkAllNotificationsRead;
+using Modules.Notification.Application.Commands.MarkNotificationRead;
+using Modules.Notification.Application.Queries.GetMyNotifications;
+using Modules.Notification.Contracts;
 
 namespace Modules.Notification.Api
 {
+    /// <summary>
+    /// The caller's own inbox: the bell's list, and marking notifications read. Every signed-in user has an inbox, so
+    /// this needs no permission (only the baseline); the handlers only ever touch the caller's own notifications.
+    /// </summary>
     [ApiController]
     [Authorize]
+    [AuthenticatedEndpoint]
     [Route("api/Notifications")]
     public class NotificationsController : ControllerBase
     {
-        private readonly IUnitOfWork _unitOfWork;
-        private readonly ICurrentUserService _currentUser;
+        private readonly ICommandRunner _command;
+        private readonly IQueryRunner _query;
 
-        public NotificationsController(IUnitOfWork unitOfWork, ICurrentUserService currentUser)
+        public NotificationsController(ICommandRunner command, IQueryRunner query)
         {
-            _unitOfWork = unitOfWork;
-            _currentUser = currentUser;
+            _command = command;
+            _query = query;
         }
-
-        public sealed record NotificationDto(Guid Id, string Type, string Title, string Message, int? Year, int? Month, Guid? TeacherId, bool IsRead, DateTime CreatedDate);
-
-        public sealed record NotificationList(int UnreadCount, List<NotificationDto> Items);
 
         /// <summary>The caller's latest notifications (newest first) and how many are unread.</summary>
         [HttpGet]
-        public async Task<ActionResult<NotificationList>> GetMine([FromQuery] int take = 20, CancellationToken cancellationToken = default)
+        public async Task<ActionResult<NotificationList>> GetMine([FromQuery] int take = 20)
         {
-            var user = await _currentUser.GetAsync(cancellationToken);
-            if (user.UserId is not Guid userId) return Ok(new NotificationList(0, new List<NotificationDto>()));
-
-            var mine = _unitOfWork.Notifications.GetAll().Where(x => x.RecipientUserId == userId);
-            var unread = await mine.CountAsync(x => !x.IsRead, cancellationToken);
-            var items = await mine
-                .OrderByDescending(x => x.CreatedDate)
-                .Take(Math.Clamp(take, 1, 100))
-                .Select(x => new NotificationDto(x.Id, x.Type, x.Title, x.Message, x.Year, x.Month, x.TeacherId, x.IsRead, x.CreatedDate))
-                .ToListAsync(cancellationToken);
-            // Values read back from MySQL have no kind; mark them UTC so the browser converts them correctly.
-            items = items.Select(i => i with { CreatedDate = DateTime.SpecifyKind(i.CreatedDate, DateTimeKind.Utc) }).ToList();
-            return Ok(new NotificationList(unread, items));
+            var result = await _query.Send(new GetMyNotificationsQuery { Take = take });
+            return Ok(result);
         }
 
         [HttpPost("{id:guid}/read")]
-        public async Task<IActionResult> MarkRead([FromRoute] Guid id, CancellationToken cancellationToken)
+        public async Task<IActionResult> MarkRead([FromRoute] Guid id)
         {
-            var user = await _currentUser.GetAsync(cancellationToken);
-            var row = await _unitOfWork.Notifications.GetOne(x => x.Id == id && x.RecipientUserId == user.UserId);
-            if (row == null) return NotFound();
-            if (!row.IsRead)
-            {
-                row.IsRead = true;
-                await _unitOfWork.Notifications.UpdateAsync(row);
-            }
-            return Ok(true);
+            var result = await _command.Send(new MarkNotificationReadCommand(id));
+            return result ? Ok(true) : NotFound();
         }
 
         [HttpPost("read-all")]
-        public async Task<IActionResult> MarkAllRead(CancellationToken cancellationToken)
+        public async Task<IActionResult> MarkAllRead()
         {
-            var user = await _currentUser.GetAsync(cancellationToken);
-            if (user.UserId is not Guid userId) return Ok(0);
-
-            var unread = await _unitOfWork.Notifications.GetListByConditionAsync(x => x.RecipientUserId == userId && !x.IsRead);
-            foreach (var row in unread) row.IsRead = true;
-            if (unread.Count > 0) await _unitOfWork.Notifications.UpdateByIdsAsync(unread);
-            return Ok(unread.Count);
+            var count = await _command.Send(new MarkAllNotificationsReadCommand());
+            return Ok(count);
         }
     }
 }

@@ -1,3 +1,4 @@
+using Modules.Notification.Infrastructure;
 using BuildingBlocks.Behaviors;
 using Modules.Classroom.Infrastructure;
 using Modules.Payroll.Infrastructure;
@@ -20,7 +21,8 @@ namespace Core.Platform
                     typeof(StudentModule).Assembly,
                     typeof(ClassroomModule).Assembly,
                     typeof(TimesheetModule).Assembly,
-                    typeof(PayrollModule).Assembly
+                    typeof(PayrollModule).Assembly,
+                    typeof(NotificationModule).Assembly
                 );
                 cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
                 cfg.AddOpenBehavior(typeof(UserContextPipelineBehavior<,>));

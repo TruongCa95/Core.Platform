@@ -1,0 +1,107 @@
+# Development guide (for AI agents)
+
+English, rule-oriented counterpart of the Vietnamese docs in `docs/` (`getting-started.md`, `architecture.md`, `feature-development.md`, `coding-conventions.md`, `database.md`). Both must say the same thing: when you change a rule or the structure, update both in the same change.
+
+## What this is
+
+Core.Platform is the business API: a **modular monolith** on .NET 8, ASP.NET Core, MediatR (CQRS), EF Core + MySQL (database `timesheet`, shared with the Java auth service). Users, roles and permissions belong to the auth service, not here. Design goal: a module (Payroll first) can later run as its own service without rewriting business code.
+
+## Layout
+
+```text
+Core.Platform/     host: Program.cs, middleware, MediatR + module wiring; no business controllers
+BuildingBlocks/    CQRS runners, pipeline behaviors (UserContext, Validation), authorization, PagedResult, Helpers
+SharedKernel/      entities, enums, repository contracts (not split per module yet)
+Domain/            IUnitOfWork contract
+Infrastructure/    MySqlDBContext, repositories, UnitOfWork, Migrations, AddInfrastructure(); references NO module
+Modules/<Module>/  Api/ Application/{Commands/<UseCase>/, Queries/<UseCase>/, Validators/, Services/, EventHandlers/, Helpers/}
+                   Authorization/<Module>AuthorizationCatalog.cs  Contracts/  Infrastructure/<Module>Module.cs
+Tests/TimeSheetManagement.Tests   xUnit: Architecture/, Authorization/, Schema/, Payroll/, handler tests
+database/          SQL by purpose: deploy/ (idempotent migration scripts), maintenance/, setup/, reports/, authorization/
+docs/              Vietnamese docs; docs/reference/ (English records); docs/authorization/ (catalog JSON, role mapping, ownership register)
+```
+
+Modules: Classroom, Student, Timesheet (timesheets, weekly schedules, month closing), Payroll (salary rates, KPI, tax, payroll approval/payment, revenue, pay calculation), Notification (announcements, inbox; `INotificationService`).
+
+## Module boundaries (hard rules, checked by `Architecture/ModuleBoundaryTests`)
+
+1. A module uses only its own tables (ownership table: `docs/reference/module-boundaries.md`). New tables must be assigned to a module in the test.
+2. A module references another module only through `Modules.<Other>.Contracts`, never its `Application`.
+3. Project references, no cycles: Timesheet → Classroom; Timesheet → Payroll → Classroom; Timesheet → Student → Classroom; Classroom and Notification reference no module.
+4. Data needed against the reference direction: the consumer declares a port in its own `Contracts` (e.g. `IPayrollTimesheetSource` in Payroll.Contracts); the owner implements it in `Application/Services/` and registers it in `Add<Module>Module()`.
+5. A change that must propagate: publish a MediatR event from `Contracts` (e.g. `ClassroomDeleted`, `ClassroomLevelChanged`, `ClassroomTeacherChanged`); the other module handles it in `Application/EventHandlers/`, staging only, saved in the same `CompleteAsync`.
+6. Users/roles: only via `IUserDirectory` (reads auth tables today; will call the auth internal API once the auth DB is split — decided, deferred).
+7. Not now, on purpose: per-module DbContext/schema/migrations, outbox, message broker.
+
+## Request flow and Unit of Work
+
+- Controller → `ICommandRunner` / `IQueryRunner` → pipeline (user context, FluentValidation) → handler.
+- Controllers never use `IUnitOfWork` or services; they only map HTTP to a command/query.
+- Repositories only stage. `IUnitOfWork.CompleteAsync()` is the single save (one SaveChanges = one transaction), called exactly once per handler, after every change including notifications. It runs commit checks (high-risk re-check) first. Work that must wait for the save (email) goes through `IUnitOfWork.AfterCommit`.
+- Queries never save and return DTO/Result types, not entities.
+- Services exist only for what other modules call (`INotificationService`, `ITaxService`, `IMonthlyPayrollCalculator`); use-case logic lives in its handler.
+- MediatR is registered once in the host (`Core.Platform/ServiceCollection.cs`); modules register only their own catalog/validators/services in `Add<Module>Module()`.
+
+## Errors
+
+| Check | Where | Result |
+|---|---|---|
+| Plain input (required, length, range, format) | FluentValidation validator in `Application/Validators/` (one per command/query) | 400 |
+| Needs the database | handler: `throw new ArgumentException(msg)` | 400 |
+| Not found | handler: `throw new KeyNotFoundException(msg)` | 404 |
+| Duplicate | handler: `throw new DuplicateNameException(msg)` | 409 |
+
+Never signal errors with magic values (`null`/`false`/`-1`/`Guid.Empty`); some legacy handlers still do — fix when touched. Exception messages are user-facing Vietnamese. `ErrorHandlingMiddleware` maps exceptions; never leak internals.
+
+## Authorization
+
+- Tokens prove identity only (user id + tenant). Permissions come from the auth service's versioned permission matrix (version re-confirmed at most every 5 s). No modes, no legacy role rules.
+- Each module declares codes in `Authorization/<Module>AuthorizationCatalog.cs` as `MODULE.ACTION` built from `ModuleCode + Separator + "ACTION"`, each with `[Permission("description")]`. Every module has `MODULE.ACCESS`; an action works only together with its module's ACCESS.
+- Every endpoint has `[HasPermission(<Catalog>.<Code>)]`. `[AuthenticatedEndpoint]` only for own-data endpoints, and each must be listed in `PhaseTwoEnforcementTests.OnlyTheApprovedEndpointsNeedNoPermission`.
+- High-risk operations (money, salary rates, KPI, month lock/finalize/reopen, admin): `[Permission("...", IsHighRisk = true)]`; they are checked again right before save (`HighRiskCommitCheck`) → 403 and nothing saved if revoked.
+- After adding/changing codes: `UPDATE_AUTHZ_CATALOG=1 dotnet test --filter CatalogExportTests` rewrites `docs/authorization/catalog/core-platform-catalog.json` (never edit by hand) and the auth-service copy; commit both. Roles get permissions on the admin "Ma trận phân quyền" screen (ADMIN holds all).
+- Never trust `TenantId`/`UserId` from the request body; take them from the user context.
+- Responses: missing permission 403; inactive user/tenant 401; auth service unreachable 503.
+
+## Dates, money, helpers
+
+- Stored timestamps are UTC: `DateTime.UtcNow`, never `DateTime.Now`. Mark values read from MySQL with `UtcDates.AsUtc()`.
+- Business "today"/"this month": `VietnamTime` (never the server clock). Months: `CalendarMonth`. Money: `decimal`, formatted with `MoneyFormat.Vnd`. All in `BuildingBlocks/Helpers` — reuse, don't rewrite.
+
+## Conventions
+
+- One type per file, file named like the type; namespaces match folders (`Modules.<Module>.Application.Commands.<UseCase>`).
+- Names: `<Verb><Noun>Command` + `...CommandHandler`; `Get<...>Query` + `...QueryResult`; `<Request>Validator`; events in past tense in `Contracts`; ports `I<Noun>Queries`/`I<...>Source`; controllers plural (`ClassroomsController`); private fields `_camelCase`; `Async` suffix.
+- Nullable is enabled: handle null explicitly, no `!` to silence warnings. Prefer `sealed` for new classes. Pass `CancellationToken`. No `async void`, `.Result`, `.Wait()`. Use `IOptions<T>` for configuration.
+- Identifiers and comments in English; comments explain why. `/// <summary>` on non-obvious public members. No commented-out code.
+- Lists are paged (`PagedResult<T>`); avoid N+1; index columns that are filtered/joined.
+- Public routes keep the legacy `api/TimeSheets/...` prefix for existing endpoints; new areas may use their own prefix (`api/Payroll/...`).
+- User HTML (announcements) is sanitized (see `AnnouncementHtmlTests`).
+
+## Database
+
+- EF owns business tables; the auth service (Flyway) owns `users`, `roles`, `userroles`, `permissions`, `rolepermissions`, `tenants`, `refreshtokens`, `passwordresettokens`, `ServiceClients`. Never touch the other side's tables.
+- New migration: `dotnet ef migrations add <Name> --project Infrastructure --startup-project Core.Platform`; review it; never edit an applied migration; generate the idempotent deploy script into `database/deploy/<id>_<Name>.sql` (`dotnet ef migrations script <Prev> <Name> --idempotent ...`); update `Tests/TimeSheetManagement.Tests/Schema/live-schema.reference.txt` (structure only) so `SchemaReconciliationTests` passes; check `dotnet ef migrations has-pending-model-changes`.
+- New SQL scripts go in `database/<purpose>/` with a header comment (what, why, where, re-runnable?, how to verify); data fixes run in a transaction with before/after SELECTs.
+- **Never commit real data** (dumps, exports), passwords or secrets (hashes only). Inspect only the structure of real databases (`information_schema`); give row-level queries to the user to run on a copy.
+- Known schema gaps (model vs live, collation mismatch blocking Phase 4 FKs): `docs/reference/schema-reconciliation.md`.
+
+## Validation
+
+```bash
+dotnet build Core.Platform.sln
+dotnet test Tests/TimeSheetManagement.Tests   # MySQL tests need TEST_MYSQL_CONNECTION or Docker, else skipped
+```
+
+Architecture and authorization tests must pass. Money/pay/tax/KPI/month-lock logic needs tests for normal and edge cases.
+
+## Change checklist
+
+- [ ] Use case in `Commands/<UseCase>/` or `Queries/<UseCase>/`, one type per file; validator in `Validators/`.
+- [ ] Controller only sends commands/queries; `[HasPermission]` (or approved `[AuthenticatedEndpoint]`).
+- [ ] One `CompleteAsync()` per handler; errors as exceptions.
+- [ ] No other module's tables; only other modules' `Contracts`.
+- [ ] UTC timestamps; `VietnamTime` business dates; `decimal` money.
+- [ ] New permissions in the catalog, JSON exported, `IsHighRisk` where needed.
+- [ ] Schema change → migration + deploy script + schema reference updated.
+- [ ] build + tests pass; Vietnamese docs and this guide updated if rules/structure changed; unrelated worktree changes preserved.

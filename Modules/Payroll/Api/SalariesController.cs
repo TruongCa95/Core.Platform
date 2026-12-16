@@ -1,3 +1,5 @@
+using Modules.Payroll.Authorization;
+using BuildingBlocks.Security;
 using Infrastructure.Command;
 using Infrastructure.Query;
 using Microsoft.AspNetCore.Mvc;
@@ -23,6 +25,7 @@ namespace Modules.Payroll.Api
         }
 
         [HttpPost("Salary")]
+        [HasPermission(PayrollAuthorizationCatalog.SalaryRateManage)]
         public async Task<IActionResult> CreateSalary([FromBody] CreateBaseSalaryCommand command)
         {
             var id = await _command.Send(command);
@@ -30,6 +33,7 @@ namespace Modules.Payroll.Api
         }
 
         [HttpGet("Salaries")]
+        [HasPermission(PayrollAuthorizationCatalog.SalaryRateView)]
         public async Task<IActionResult> GetSalaries()
         {
             var result = await _query.Send(new GetListSalaryQuery());
@@ -37,6 +41,7 @@ namespace Modules.Payroll.Api
         }
 
         [HttpPost("Salaries")]
+        [HasPermission(PayrollAuthorizationCatalog.SalaryRateManage)]
         public async Task<IActionResult> UpsertSalary([FromBody] UpsertSalaryCommand command)
         {
             var id = await _command.Send(command);
@@ -44,6 +49,7 @@ namespace Modules.Payroll.Api
         }
 
         [HttpDelete("Salaries/{id}")]
+        [HasPermission(PayrollAuthorizationCatalog.SalaryRateManage)]
         public async Task<IActionResult> DeleteSalary([FromRoute] Guid id)
         {
             var result = await _command.Send(new DeleteSalaryCommand(id));

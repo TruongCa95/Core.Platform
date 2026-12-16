@@ -1,6 +1,6 @@
 using Domain.Repositories;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
+using Modules.Classroom.Contracts;
 using System.Data;
 
 namespace Modules.Classroom.Application.Commands.UpdateClassrooms
@@ -8,10 +8,12 @@ namespace Modules.Classroom.Application.Commands.UpdateClassrooms
     public class UpdateClassroomCommandHandler : IRequestHandler<UpdateClassroomCommand, bool>
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IPublisher _publisher;
 
-        public UpdateClassroomCommandHandler(IUnitOfWork unitOfWork)
+        public UpdateClassroomCommandHandler(IUnitOfWork unitOfWork, IPublisher publisher)
         {
             _unitOfWork = unitOfWork;
+            _publisher = publisher;
         }
 
         public async Task<bool> Handle(UpdateClassroomCommand request, CancellationToken cancellationToken)
@@ -34,30 +36,7 @@ namespace Modules.Classroom.Application.Commands.UpdateClassrooms
                 classroom.ClassCode = request.ClassCode;
             }
 
-            // A level change (e.g. moving to the next school year) must not re-price sessions already taught:
-            // freeze the old level on every session up to today. Later sessions keep following the class.
-            if (classroom.Level != request.Level)
-            {
-                var endOfToday = DateTime.Today.AddDays(1);
-                var classroomId = classroom.Id;
-                var pastIds = await (
-                        from r in _unitOfWork.ClassRoomTimeSheets.GetAll()
-                        join ts in _unitOfWork.TimeSheets.GetAll() on r.TimeSheetId equals ts.Id
-                        where r.ClassRoomId == classroomId && r.Level == null && ts.Date < endOfToday
-                        select r.Id)
-                    .ToListAsync(cancellationToken);
-
-                if (pastIds.Count > 0)
-                {
-                    var past = await _unitOfWork.ClassRoomTimeSheets
-                        .GetListByConditionAsync(x => pastIds.Contains(x.Id));
-                    foreach (var link in past)
-                    {
-                        link.Level = classroom.Level; // still the OLD level here
-                    }
-                    await _unitOfWork.ClassRoomTimeSheets.UpdateByIdsAsync(past);
-                }
-            }
+            var oldLevel = classroom.Level;
 
             classroom.ClassName = request.ClassName ?? string.Empty;
             classroom.Location = request.Location ?? string.Empty;
@@ -70,15 +49,16 @@ namespace Modules.Classroom.Application.Commands.UpdateClassrooms
 
             await _unitOfWork.Classrooms.UpdateAsync(classroom);
 
-            // Synchronize StudentClasses for this classroom when Admin updates TeacherId
-            if (request.TeacherId.HasValue)
+            // Data other modules keep about the class follows through events (handled by Timesheet and Student), and
+            // is saved together with the class below.
+            if (oldLevel != request.Level)
             {
-                var studentClasses = await _unitOfWork.StudentClasses.GetListByConditionAsync(x => x.IsActive && x.ClassId == classroom.Id);
-                foreach (var sc in studentClasses)
-                {
-                    sc.TeacherId = request.TeacherId;
-                    await _unitOfWork.StudentClasses.UpdateAsync(sc);
-                }
+                // Sessions already taught keep the old level, so they are not re-priced.
+                await _publisher.Publish(new ClassroomLevelChanged(classroom.Id, oldLevel, request.Level), cancellationToken);
+            }
+            if (request.TeacherId is { } teacherId)
+            {
+                await _publisher.Publish(new ClassroomTeacherChanged(classroom.Id, teacherId), cancellationToken);
             }
 
             await _unitOfWork.CompleteAsync();

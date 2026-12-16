@@ -5,6 +5,11 @@ using System.Text.Json;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 
+/// <summary>
+/// Turns unhandled exceptions into JSON errors. Business exceptions keep their (user-facing) message; database and
+/// unexpected errors get a generic message so SQL, connection details or stack information never reach the client.
+/// Every response carries a correlation id that matches the server log entry.
+/// </summary>
 public class ErrorHandlingMiddleware
 {
     private readonly RequestDelegate _next;
@@ -23,16 +28,17 @@ public class ErrorHandlingMiddleware
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Unhandled exception caught by middleware.");
+            var correlationId = context.TraceIdentifier;
+            _logger.LogError(ex, "Unhandled exception caught by middleware. CorrelationId={CorrelationId}", correlationId);
 
-            await HandleExceptionAsync(context, ex);
+            await HandleExceptionAsync(context, ex, correlationId);
         }
     }
 
-    private static Task HandleExceptionAsync(HttpContext context, Exception exception)
+    private static Task HandleExceptionAsync(HttpContext context, Exception exception, string correlationId)
     {
-        HttpStatusCode statusCode = HttpStatusCode.InternalServerError;
-        string message = "An unexpected error occurred.";
+        HttpStatusCode statusCode;
+        string message;
         switch (exception)
         {
             case DuplicateNameException duplicateEx:
@@ -45,14 +51,28 @@ public class ErrorHandlingMiddleware
                 message = argEx.Message ?? "Invalid argument.";
                 break;
 
-            case UnauthorizedAccessException unauthorizedEx:
+            // No current authorization context (the Auth service is unreachable): deny, and say it is temporary.
+            case BuildingBlocks.Authorization.Enforcement.AuthorizationUnavailableException:
+                statusCode = HttpStatusCode.ServiceUnavailable; // 503
+                message = "Authorization is temporarily unavailable. Please retry.";
+                context.Response.Headers.RetryAfter = "5";
+                break;
+
+            case BuildingBlocks.Models.OperationNotAllowedException notAllowed:
+                statusCode = HttpStatusCode.Forbidden; // 403: a high-risk permission was revoked while the operation ran
+                message = notAllowed.Message;
+                break;
+
+            case UnauthorizedAccessException:
                 statusCode = HttpStatusCode.Unauthorized; // 401
-                message = unauthorizedEx.Message ?? "Unauthorized access.";
+                message = "Unauthorized access.";
                 break;
 
             case ValidationException validateEx:
                 statusCode = HttpStatusCode.BadRequest; // 400
-                message = validateEx.Message ?? "Validation failed.";
+                // The validators' own sentences, not FluentValidation's "Validation failed: -- Prop: ... Severity: Error".
+                var errors = validateEx.Errors?.Select(e => e.ErrorMessage).Where(m => !string.IsNullOrWhiteSpace(m)).Distinct().ToList();
+                message = errors is { Count: > 0 } ? string.Join(" ", errors) : validateEx.Message ?? "Validation failed.";
                 break;
 
             case KeyNotFoundException notfoundEx:
@@ -65,18 +85,20 @@ public class ErrorHandlingMiddleware
                 message = lockedEx.Message;
                 break;
 
-            case DbUpdateException dbUpdateEx:
+            // Database errors: the provider message can contain SQL, table names or connection details.
+            case DbUpdateException:
                 statusCode = HttpStatusCode.BadRequest; // 400
-                message = dbUpdateEx.InnerException?.Message ?? dbUpdateEx.Message;
+                message = "The data could not be saved.";
                 break;
 
-            case DbException dbEx:
+            case DbException:
                 statusCode = HttpStatusCode.BadRequest; // 400
-                message = dbEx.Message;
+                message = "A database error occurred.";
                 break;
 
             default:
-                message = exception.Message;
+                statusCode = HttpStatusCode.InternalServerError; // 500
+                message = "An unexpected error occurred.";
                 break;
         }
 
@@ -86,7 +108,8 @@ public class ErrorHandlingMiddleware
         var result = JsonSerializer.Serialize(new
         {
             error = message,
-            statusCode = (int)statusCode
+            statusCode = (int)statusCode,
+            correlationId
         });
 
         return context.Response.WriteAsync(result);

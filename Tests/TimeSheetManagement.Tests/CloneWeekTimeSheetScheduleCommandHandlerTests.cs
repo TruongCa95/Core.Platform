@@ -19,7 +19,7 @@ namespace TimeSheetManagement.Tests
         public async Task Handle_ClonesSchedulesAndAutoCreatesTimeSheets_PreservingDayOfWeek()
         {
             var uow = new InMemoryUnitOfWork();
-            var handler = new CloneWeekTimeSheetScheduleCommandHandler(uow);
+            var handler = new CloneWeekTimeSheetScheduleCommandHandler(uow, new ClassroomsOf(uow));
 
             var classroomId = Guid.NewGuid();
             var teacherId = Guid.NewGuid();
@@ -127,7 +127,7 @@ namespace TimeSheetManagement.Tests
         public async Task Handle_SkipsDuplicates_WhenTargetScheduleAlreadyExists()
         {
             var uow = new InMemoryUnitOfWork();
-            var handler = new CloneWeekTimeSheetScheduleCommandHandler(uow);
+            var handler = new CloneWeekTimeSheetScheduleCommandHandler(uow, new ClassroomsOf(uow));
 
             var classroomId = Guid.NewGuid();
             var teacherId = Guid.NewGuid();
@@ -174,7 +174,7 @@ namespace TimeSheetManagement.Tests
         public async Task Handle_FiltersByDaysOfWeek_AndClassroomId()
         {
             var uow = new InMemoryUnitOfWork();
-            var handler = new CloneWeekTimeSheetScheduleCommandHandler(uow);
+            var handler = new CloneWeekTimeSheetScheduleCommandHandler(uow, new ClassroomsOf(uow));
 
             var classroom1 = Guid.NewGuid();
             var classroom2 = Guid.NewGuid();
@@ -234,7 +234,7 @@ namespace TimeSheetManagement.Tests
         public async Task Handle_ThrowsArgumentException_WhenSourceAndTargetWeeksAreSame()
         {
             var uow = new InMemoryUnitOfWork();
-            var handler = new CloneWeekTimeSheetScheduleCommandHandler(uow);
+            var handler = new CloneWeekTimeSheetScheduleCommandHandler(uow, new ClassroomsOf(uow));
             var monday = GetFutureWeekMonday(1);
 
             await Assert.ThrowsAsync<ArgumentException>(() => handler.Handle(new CloneWeekTimeSheetScheduleCommand
@@ -248,7 +248,7 @@ namespace TimeSheetManagement.Tests
         public async Task Handle_ThrowsArgumentException_WhenTargetWeekIsInPast()
         {
             var uow = new InMemoryUnitOfWork();
-            var handler = new CloneWeekTimeSheetScheduleCommandHandler(uow);
+            var handler = new CloneWeekTimeSheetScheduleCommandHandler(uow, new ClassroomsOf(uow));
             var sourceMonday = GetFutureWeekMonday(1);
             var pastMonday = GetFutureWeekMonday(-2);
 
@@ -257,6 +257,20 @@ namespace TimeSheetManagement.Tests
                 SourceWeekDate = sourceMonday,
                 TargetWeekDate = pastMonday
             }, CancellationToken.None));
+        }
+
+        /// <summary>The Classroom module's queries over the in-memory classes of the test.</summary>
+        private sealed class ClassroomsOf(IUnitOfWork uow) : Modules.Classroom.Contracts.IClassroomQueries
+        {
+            private IEnumerable<Modules.Classroom.Contracts.ClassroomSummary> All() => uow.Classrooms.GetAll().ToList()
+                .Select(c => new Modules.Classroom.Contracts.ClassroomSummary(
+                    c.Id, c.ClassCode, c.ClassName, c.Status, !c.IsActive, c.Location, c.Level, c.Allowance, c.TeacherId, c.NumberOfStudent));
+            public Task<Modules.Classroom.Contracts.ClassroomSummary?> FindAsync(Guid id, CancellationToken cancellationToken = default) =>
+                Task.FromResult(All().FirstOrDefault(c => c.Id == id));
+            public Task<IReadOnlyList<Modules.Classroom.Contracts.ClassroomSummary>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default) =>
+                Task.FromResult<IReadOnlyList<Modules.Classroom.Contracts.ClassroomSummary>>(All().Where(c => ids.Contains(c.Id)).ToList());
+            public Task<IReadOnlyList<Guid>> GetIdsOfTeacherAsync(Guid teacherId, CancellationToken cancellationToken = default) =>
+                Task.FromResult<IReadOnlyList<Guid>>(All().Where(c => c.TeacherId == teacherId).Select(c => c.Id).ToList());
         }
 
         private sealed class InMemoryUnitOfWork : IUnitOfWork
@@ -277,12 +291,19 @@ namespace TimeSheetManagement.Tests
             public IRepository<TimesheetSubmission> TimesheetSubmissions { get; } = new InMemoryRepository<TimesheetSubmission>();
             public IRepository<AppNotification> Notifications { get; } = new InMemoryRepository<AppNotification>();
             public IRepository<Announcement> Announcements { get; } = new InMemoryRepository<Announcement>();
+            public IRepository<Domain.Entities.Payroll.TaxContractType> TaxContractTypes { get; } = new InMemoryRepository<Domain.Entities.Payroll.TaxContractType>();
+            public IRepository<Domain.Entities.Payroll.TaxRule> TaxRules { get; } = new InMemoryRepository<Domain.Entities.Payroll.TaxRule>();
+            public IRepository<Domain.Entities.Payroll.TeacherTaxProfile> TeacherTaxProfiles { get; } = new InMemoryRepository<Domain.Entities.Payroll.TeacherTaxProfile>();
+            public IRepository<Domain.Entities.Payroll.PayrollPayment> PayrollPayments { get; } = new InMemoryRepository<Domain.Entities.Payroll.PayrollPayment>();
+            public IRepository<Domain.Entities.Payroll.RevenueEntry> RevenueEntries { get; } = new InMemoryRepository<Domain.Entities.Payroll.RevenueEntry>();
 
             public Task<int> CompleteAsync()
             {
                 CompleteAsyncCallCount++;
                 return Task.FromResult(1);
             }
+
+            public void AfterCommit(Func<Task> action) { }
 
             public void Dispose() { }
         }

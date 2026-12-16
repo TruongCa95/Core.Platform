@@ -21,7 +21,14 @@ namespace BuildingBlocks.Identity
 
         Task<IReadOnlyList<DirectoryRole>> GetRolesAsync(string tenantId, CancellationToken cancellationToken = default);
 
-        /// <summary>Enabled users of the tenant that hold at least one of the given role codes.</summary>
+        /// <summary>
+        /// Enabled users of the tenant whose roles grant the permission together with its module's access, i.e. the
+        /// people the permission matrix lets do it. With <paramref name="includeAdministrators"/>, also the holders of
+        /// the ADMIN system role (who hold everything without explicit grants).
+        /// </summary>
+        Task<IReadOnlyList<DirectoryUser>> GetByPermissionAsync(string tenantId, string permission, bool includeAdministrators, CancellationToken cancellationToken = default);
+
+        /// <summary>Enabled users of the tenant that hold at least one of the given role codes (an announcement's chosen audience).</summary>
         Task<IReadOnlyList<DirectoryUser>> GetByRolesAsync(string tenantId, IReadOnlyCollection<string> roleCodes, CancellationToken cancellationToken = default);
     }
 }

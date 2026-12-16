@@ -1,6 +1,8 @@
+using BuildingBlocks.Helpers;
 using Domain.Entities.TimeSheet;
 using Domain.Repositories;
 using MediatR;
+using Modules.Classroom.Contracts;
 using Modules.Timesheet.Application.Helpers;
 
 namespace Modules.Timesheet.Application.Commands.CloneWeekTimeSheetSchedule
@@ -9,10 +11,12 @@ namespace Modules.Timesheet.Application.Commands.CloneWeekTimeSheetSchedule
         : IRequestHandler<CloneWeekTimeSheetScheduleCommand, CloneWeekTimeSheetScheduleResult>
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IClassroomQueries _classrooms;
 
-        public CloneWeekTimeSheetScheduleCommandHandler(IUnitOfWork unitOfWork)
+        public CloneWeekTimeSheetScheduleCommandHandler(IUnitOfWork unitOfWork, IClassroomQueries classrooms)
         {
             _unitOfWork = unitOfWork;
+            _classrooms = classrooms;
         }
 
         public async Task<CloneWeekTimeSheetScheduleResult> Handle(
@@ -29,7 +33,7 @@ namespace Modules.Timesheet.Application.Commands.CloneWeekTimeSheetSchedule
                 throw new ArgumentException("Tuần nguồn và tuần đích không được trùng nhau.");
             }
 
-            if (targetWeekEnd < DateTime.Today)
+            if (targetWeekEnd < VietnamTime.Today)
             {
                 throw new ArgumentException("Không thể clone lịch sang tuần đã qua.");
             }
@@ -90,7 +94,7 @@ namespace Modules.Timesheet.Application.Commands.CloneWeekTimeSheetSchedule
                 int dayOffset = (src.ScheduledDate.Date - sourceWeekStart).Days;
                 DateTime targetDate = targetWeekStart.AddDays(dayOffset);
 
-                if (targetDate < DateTime.Today)
+                if (targetDate < VietnamTime.Today)
                 {
                     skippedCount++;
                     continue;
@@ -118,11 +122,11 @@ namespace Modules.Timesheet.Application.Commands.CloneWeekTimeSheetSchedule
                     Note = src.Note,
                     Status = 0,
                     IsActive = true,
-                    CreatedDate = DateTime.Now
+                    CreatedDate = DateTime.UtcNow
                 };
 
                 await _unitOfWork.TimeSheetSchedules.AddAsync(newSchedule);
-                await TimeSheetScheduleHelper.CreateAutoTimeSheetAsync(_unitOfWork, src.ClassroomId, targetDate, src.TeacherId);
+                await TimeSheetScheduleHelper.CreateAutoTimeSheetAsync(_unitOfWork, _classrooms, src.ClassroomId, targetDate, src.TeacherId);
 
                 if (request.SkipDuplicates)
                 {

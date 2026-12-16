@@ -1,4 +1,6 @@
+using Domain.Entities.Payroll;
 using Domain.Entities.TimeSheet;
+using Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Database.Seeds
@@ -36,6 +38,26 @@ namespace Infrastructure.Database.Seeds
                 new KPIScale { Id = new Guid("00000000-0000-0000-0000-000000000106"), Grade = "Ki C", Score = "80đ", Factor = 0.8m, Description = "Chưa đạt", DisplayOrder = 6, IsActive = true, CreatedDate = new DateTime(2026, 1, 1), UpdatedDate = new DateTime(2026, 1, 1) },
                 new KPIScale { Id = new Guid("00000000-0000-0000-0000-000000000107"), Grade = "Ki D", Score = "60đ", Factor = 0.65m, Description = "Vi phạm / Kém", DisplayOrder = 7, IsActive = true, CreatedDate = new DateTime(2026, 1, 1), UpdatedDate = new DateTime(2026, 1, 1) }
             );
+        }
+
+        /// <summary>The contract type every teacher has until assigned another, with the 2% that was hard-coded before.</summary>
+        public static readonly Guid DefaultTaxContractTypeId = new("00000000-0000-0000-0000-00000000a001");
+
+        public static void SeedDefaultTax(this ModelBuilder modelBuilder)
+        {
+            var seeded = new DateTime(2026, 12, 15);
+            modelBuilder.Entity<TaxContractType>().HasData(new TaxContractType
+            {
+                Id = DefaultTaxContractTypeId, Code = "DEFAULT", Name = "Mặc định", IsDefault = true, DisplayOrder = 0,
+                Description = "Áp dụng cho giáo viên chưa được gán loại hợp đồng.",
+                IsActive = true, CreatedDate = seeded, UpdatedDate = seeded
+            });
+            modelBuilder.Entity<TaxRule>().HasData(new TaxRule
+            {
+                Id = new Guid("00000000-0000-0000-0000-00000000a101"), ContractTypeId = DefaultTaxContractTypeId,
+                EffectiveYear = 2000, EffectiveMonth = 1, Method = TaxMethod.Flat, Rate = 0.02m, BracketsJson = "[]",
+                Note = "Tỷ lệ 2% trước đây được ghi cứng trong code.", IsActive = true, CreatedDate = seeded, UpdatedDate = seeded
+            });
         }
     }
 }

@@ -1,0 +1,125 @@
+# Kiến trúc
+
+Core.Platform là một **modular monolith**: .NET 8, ASP.NET Core, MediatR (CQRS), EF Core + MySQL. Nó là business API cho chấm công, lịch dạy, lớp học, học sinh, lương/KPI/thuế và thông báo. Người dùng, vai trò và quyền thuộc **auth service** (Java), không thuộc Core.Platform.
+
+Mục tiêu thiết kế: một module (Payroll là ứng viên đầu tiên) có thể tách thành service riêng mà **không phải viết lại code nghiệp vụ**.
+
+## Cấu trúc solution
+
+```text
+Core.Platform/       Host: Program.cs, middleware, đăng ký MediatR và các module. Không có controller nghiệp vụ.
+BuildingBlocks/      Hạ tầng dùng chung: CQRS runner, pipeline behavior, phân quyền, PagedResult, ngữ cảnh tenant/người dùng, Helpers.
+SharedKernel/        Entity, enum, hợp đồng repository dùng chung (chưa tách theo module).
+Domain/              Hợp đồng IUnitOfWork.
+Infrastructure/      MySqlDBContext, repository, UnitOfWork, migration, AddInfrastructure(). Không tham chiếu module nào.
+Modules/
+  Classroom/         Lớp học
+  Student/           Học sinh, ghi danh
+  Timesheet/         Chấm công, lịch dạy theo tuần, chốt công tháng
+  Payroll/           Khung lương, KPI, thuế, duyệt/chi lương, doanh thu, tính lương
+  Notification/      Thông báo chung và hộp thư; INotificationService cho module khác dùng
+Tests/               TimeSheetManagement.Tests (xUnit): kiến trúc, schema, phân quyền, nghiệp vụ
+database/            Script SQL theo mục đích (xem database.md)
+docs/                Tài liệu
+```
+
+### Bên trong một module
+
+```text
+Modules/<Module>/
+  Api/                         Controller (route, quyền). Không chứa logic.
+  Application/
+    Commands/<UseCase>/        <UseCase>Command.cs + <UseCase>CommandHandler.cs
+    Queries/<UseCase>/         <UseCase>Query.cs + Handler + Result
+    Validators/                Mọi validator của module, mỗi command/query một validator
+    Services/                  Helper, và những gì module khác gọi (triển khai port)
+    EventHandlers/             Xử lý sự kiện do module khác phát ra
+    Helpers/
+  Authorization/               <Module>AuthorizationCatalog: các mã quyền của module
+  Contracts/                   DTO, sự kiện, interface công khai cho module khác dùng
+  Infrastructure/<Module>Module.cs   Add<Module>Module(): đăng ký catalog, validator, service
+```
+
+`Architecture/ModuleBoundaryTests` kiểm tra cấu trúc này. Namespace khớp thư mục: `Modules.<Module>.Application.Commands.<UseCase>`, `Modules.<Module>.Contracts`.
+
+## Luồng một request
+
+```text
+HTTP → Controller ([HasPermission(...)])
+     → ICommandRunner / IQueryRunner (MediatR)
+     → pipeline: ngữ cảnh người dùng/tenant, FluentValidation
+     → Handler: đọc qua IUnitOfWork.<Repo>, stage thay đổi, phát sự kiện
+     → IUnitOfWork.CompleteAsync(): kiểm tra trước khi lưu (quyền rủi ro cao), MỘT SaveChanges, rồi AfterCommit (email…)
+```
+
+- Controller **không bao giờ** dùng `IUnitOfWork` hay service trực tiếp; mọi endpoint đi qua command hoặc query.
+- Repository chỉ **stage** thay đổi. `CompleteAsync()` là nơi duy nhất lưu: một lần SaveChanges, nghĩa là một transaction. Handler gọi nó **đúng một lần**, sau mọi thay đổi, kể cả thông báo nó gửi.
+- Việc phải đợi lưu xong mới làm (gửi email) thì đăng ký qua `IUnitOfWork.AfterCommit`.
+
+## Ranh giới giữa các module
+
+Quy tắc cốt lõi: **mỗi module chỉ dùng bảng của chính nó; dữ liệu của module khác đi qua `Contracts` của module đó.** Bảng sở hữu chi tiết ở [reference/module-boundaries.md](reference/module-boundaries.md).
+
+| Module | Bảng |
+|---|---|
+| Classroom | `Classrooms` |
+| Student | `Students`, `StudentClasses` |
+| Timesheet | `TimeSheets`, `ClassRoomTimeSheets`, `TimesheetReviews`, `TimeSheetSchedules`, `TimesheetPeriods`, `TimesheetSubmissions` |
+| Payroll | `Salaries`, `KPICriterias`, `KPIScales`, `TeacherClassMonthlyKPIs`, `TaxContractTypes`, `TaxRules`, `TeacherTaxProfiles`, `PayrollPayments`, `RevenueEntries` |
+| Notification | `Notifications`, `Announcements` |
+
+Tham chiếu giữa các project (không được có vòng):
+
+```text
+Timesheet ──> Classroom
+Timesheet ──> Payroll ──> Classroom
+Timesheet ──> Student ──> Classroom
+Classroom, Notification: không tham chiếu module nào
+```
+
+- Một module chỉ được tham chiếu `Modules.<Khác>.Contracts`, **không bao giờ** `Application` của module khác.
+- **Dữ liệu chảy ngược chiều tham chiếu** (vd. Payroll cần buổi dạy của Timesheet): module cần dữ liệu khai báo interface (port) trong `Contracts` của mình, module sở hữu dữ liệu triển khai nó. Ví dụ: `IPayrollTimesheetSource` (Payroll.Contracts) do Timesheet triển khai.
+- **Một thay đổi cần lan sang module khác** (vd. xóa lớp thì kết thúc các ghi danh): module nguồn phát **sự kiện** MediatR trong `Contracts` (`ClassroomDeleted`), module kia xử lý trong `EventHandlers/`. Handler sự kiện chỉ stage thay đổi, nên mọi thứ được lưu cùng nhau trong một `CompleteAsync`.
+- `ModuleBoundaryTests` giữ cho danh sách vi phạm luôn trống; bảng mới phải được gán cho một module.
+
+Người dùng và vai trò: đọc qua `IUserDirectory`. Hiện nó đọc bảng của auth service trong DB chung. Khi DB auth được tách riêng, nó sẽ gọi API nội bộ của auth service; việc này đã quyết định nhưng đang hoãn.
+
+Chưa làm, và cố ý chưa làm: DbContext/schema/migration riêng cho từng module, outbox, message broker. Mọi entity vẫn ở `SharedKernel`, và các module dùng chung một `MySqlDBContext` / `IUnitOfWork`.
+
+## Phân quyền
+
+Chi tiết vận hành: [reference/authorization-operations.md](reference/authorization-operations.md).
+
+- Token chỉ chứng minh **ai** đang gọi (user id + tenant). Token không chứa vai trò hay quyền.
+- Quyền của mỗi người được lấy từ **ma trận quyền** của auth service, có phiên bản và cache ngắn; phiên bản được xác nhận lại tối đa mỗi 5 giây. Không có chế độ "tắt" và không còn quy tắc theo vai trò cũ.
+- Mỗi module khai báo mã quyền trong `Authorization/<Module>AuthorizationCatalog.cs`, dạng `MODULE.ACTION` (vd. `CLASSROOM.VIEW`). Mỗi module có quyền `MODULE.ACCESS`; một hành động chỉ có hiệu lực khi người dùng có **cả** quyền ACCESS của module.
+- Endpoint gắn `[HasPermission(<Catalog>.<Quyền>)]`. Endpoint chỉ đọc dữ liệu của chính người gọi (vd. hộp thư thông báo) có thể dùng `[AuthenticatedEndpoint]`, nhưng phải được liệt kê trong `PhaseTwoEnforcementTests.OnlyTheApprovedEndpointsNeedNoPermission`.
+- **Quyền rủi ro cao** (`IsHighRisk = true` trong catalog: khóa/chốt/mở lại tháng, đổi lương, KPI…) được kiểm tra **hai lần**: trước khi chạy, và ngay trước khi lưu trong `CompleteAsync` (`HighRiskCommitCheck`). Nếu quyền bị thu hồi giữa chừng thì không lưu gì và trả 403.
+- Catalog được xuất ra `docs/authorization/catalog/core-platform-catalog.json` để auth service biết các mã quyền.
+
+| Tình huống | Phản hồi |
+|---|---|
+| Thiếu quyền ACCESS của module hoặc quyền hành động | 403 |
+| Người dùng hoặc tenant không còn hoạt động | 401 |
+| Auth service không trả lời | 503 (không có thời gian ân hạn) |
+
+## Lỗi và phản hồi
+
+- Kiểm tra dữ liệu đầu vào đơn giản: **FluentValidation** (`Application/Validators/`) → 400.
+- Kiểm tra cần đến DB, trong handler: ném `ArgumentException` (400), `KeyNotFoundException` (404) hoặc `DuplicateNameException` (409, dữ liệu trùng). `ErrorHandlingMiddleware` chuyển chúng thành phản hồi; message của exception là câu người dùng nhìn thấy, nên viết rõ ràng bằng tiếng Việt.
+- Handler **không bao giờ** báo lỗi bằng giá trị đặc biệt (`null`, `false`, `-1`). Code cũ còn vài chỗ như vậy; sửa dần khi chạm vào.
+
+## Hạ tầng dùng chung (`BuildingBlocks/Helpers`)
+
+| Helper | Dùng cho |
+|---|---|
+| `VietnamTime` | "Hôm nay"/"bây giờ" và định dạng theo giờ Việt Nam. Ngày nghiệp vụ **không bao giờ** dùng đồng hồ của server |
+| `UtcDates.AsUtc()` | Đánh dấu giá trị đọc từ MySQL là UTC |
+| `MoneyFormat.Vnd` | Định dạng tiền |
+| `CalendarMonth` | Tháng hợp lệ, khóa `yyyymm`, nhãn "MM/yyyy" |
+
+Thời điểm được lưu (`CreatedDate`, `UpdatedDate`, `...At`) là **UTC**: `DateTime.UtcNow`, không bao giờ `DateTime.Now`.
+
+## Route
+
+Route công khai giữ tiền tố cũ `api/TimeSheets/...` (vd. `api/TimeSheets/Classrooms`) để client hiện có không bị ảnh hưởng. Module mới có thể dùng tiền tố riêng (vd. `api/Payroll/...`, `api/Announcements`).

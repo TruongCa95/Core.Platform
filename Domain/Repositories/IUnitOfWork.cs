@@ -1,3 +1,4 @@
+using Domain.Entities.Payroll;
 using Domain.Entities.TimeSheet;
 
 namespace Domain.Repositories
@@ -19,6 +20,22 @@ namespace Domain.Repositories
         IRepository<TimesheetSubmission> TimesheetSubmissions { get; }
         IRepository<AppNotification> Notifications { get; }
         IRepository<Announcement> Announcements { get; }
+        IRepository<TaxContractType> TaxContractTypes { get; }
+        IRepository<TaxRule> TaxRules { get; }
+        IRepository<TeacherTaxProfile> TeacherTaxProfiles { get; }
+        IRepository<PayrollPayment> PayrollPayments { get; }
+        IRepository<RevenueEntry> RevenueEntries { get; }
+        /// <summary>
+        /// Saves every change of the request in one SaveChanges (one database transaction): repositories only stage
+        /// changes. Runs the commit checks first (e.g. the second check of a high-risk permission); if one refuses,
+        /// nothing is saved. Then runs the actions registered with <see cref="AfterCommit"/>.
+        /// </summary>
         Task<int> CompleteAsync();
+
+        /// <summary>
+        /// Runs <paramref name="action"/> once the next <see cref="CompleteAsync"/> has saved; dropped when nothing is
+        /// saved. For side effects that must not happen for unsaved work, such as sending email.
+        /// </summary>
+        void AfterCommit(Func<Task> action);
     }
 }

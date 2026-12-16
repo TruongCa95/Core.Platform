@@ -32,14 +32,20 @@ namespace TimeSheetManagement.Tests
             Assert.True(TimesheetLockRules.CanEdit(true, true, TimesheetSubmissionStatus.Finalized));
         }
 
+        [Theory]
+        [InlineData(TimesheetSubmissionStatus.Submitted)]
+        [InlineData(TimesheetSubmissionStatus.Finalized)]
+        public void Teacher_cannot_edit_an_open_month_after_submitting_it(TimesheetSubmissionStatus status)
+            => Assert.False(TimesheetLockRules.CanEdit(false, false, status));
+
         [Fact]
-        public void Submit_needs_a_locked_month()
-            => Assert.False(TimesheetLockRules.CanSubmit(periodLocked: false, status: null));
+        public void Submit_needs_a_closing_date()
+            => Assert.False(TimesheetLockRules.CanSubmit(closingDateSet: false, status: null));
 
         [Theory]
         [InlineData(null)]
         [InlineData(TimesheetSubmissionStatus.Reopened)]
-        public void Submit_is_allowed_on_a_locked_month_until_handed_in(TimesheetSubmissionStatus? status)
+        public void Submit_is_allowed_once_the_closing_date_is_set_until_handed_in(TimesheetSubmissionStatus? status)
             => Assert.True(TimesheetLockRules.CanSubmit(true, status));
 
         [Theory]
@@ -47,14 +53,5 @@ namespace TimeSheetManagement.Tests
         [InlineData(TimesheetSubmissionStatus.Finalized)]
         public void Submit_is_refused_once_handed_in_or_finalized(TimesheetSubmissionStatus status)
             => Assert.False(TimesheetLockRules.CanSubmit(true, status));
-
-        [Theory]
-        [InlineData("ADMIN", true)]
-        [InlineData("manager", true)]
-        [InlineData("DIRECTOR", true)]
-        [InlineData("TEACHER", false)]
-        [InlineData("TEACHING_ASSISTANT", false)]
-        public void Only_admin_style_roles_are_privileged(string role, bool expected)
-            => Assert.Equal(expected, AppRoles.IsPrivileged(new[] { role }));
     }
 }

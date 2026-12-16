@@ -6,6 +6,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories
 {
+    /// <summary>
+    /// Reads and stages changes on the request's DbContext. Nothing is written here: the unit of work saves every staged
+    /// change of the request at once (<see cref="IUnitOfWork.CompleteAsync"/>).
+    /// </summary>
     public class Repository<T> : IRepository<T> where T :  BaseEntity
     {
         private readonly MySqlDBContext _context;
@@ -35,13 +39,12 @@ namespace Infrastructure.Repositories
         public async Task AddAsync(T entity)
         {
             await _dbSet.AddAsync(entity);
-            await _context.SaveChangesAsync();
         }
 
-        public async Task UpdateAsync(T entity)
+        public Task UpdateAsync(T entity)
         {
             _dbSet.Update(entity);
-            await _context.SaveChangesAsync();
+            return Task.CompletedTask;
         }
 
         public async Task DeleteAsync(Guid id)
@@ -50,42 +53,39 @@ namespace Infrastructure.Repositories
             if (entity != null)
             {
                 _dbSet.Remove(entity);
-                await _context.SaveChangesAsync();
             }
         }
 
         public async Task AddRangeAsync(IEnumerable<T> entities)
         {
             await _dbSet.AddRangeAsync(entities);
-            await _context.SaveChangesAsync();
         }
 
-        public async Task UpdateRangeAsync(IEnumerable<T> entities)
+        public Task UpdateRangeAsync(IEnumerable<T> entities)
         {
             _dbSet.UpdateRange(entities);
-            await _context.SaveChangesAsync();
+            return Task.CompletedTask;
         }
 
-        public async Task DeleteAsync(T entity)
+        public Task DeleteAsync(T entity)
         {
             _dbSet.Remove(entity);
-            await _context.SaveChangesAsync();
+            return Task.CompletedTask;
         }
 
-        public async Task UpdateByIdsAsync(IEnumerable<T> entities)
+        public Task UpdateByIdsAsync(IEnumerable<T> entities)
         {
             foreach (var entity in entities)
             {
                 _dbSet.Update(entity);
             }
-            await _context.SaveChangesAsync();
+            return Task.CompletedTask;
         }
 
         public async Task DeleteByIdsAsync(IEnumerable<Guid> ids)
         {
             var entitiesToDelete = await _dbSet.Where(e => ids.Contains(e.Id)).ToListAsync();
             _dbSet.RemoveRange(entitiesToDelete);
-            await _context.SaveChangesAsync();
         }
 
         public IQueryable<T> GetListByIdAsync(IEnumerable<Guid> ids)

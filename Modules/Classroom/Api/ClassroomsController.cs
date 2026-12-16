@@ -1,3 +1,5 @@
+using Modules.Classroom.Authorization;
+using BuildingBlocks.Security;
 using BuildingBlocks.Models;
 using Infrastructure.Command;
 using Infrastructure.Query;
@@ -24,7 +26,7 @@ namespace Modules.Classroom.Api
         }
 
         [HttpPost]
-        // [HasPermission("classroom:write")]
+        [HasPermission(ClassroomAuthorizationCatalog.Create)]
         public async Task<IActionResult> CreateClassroom([FromBody] CreateClassroomCommand command)
         {
             var id = await _command.Send(command);
@@ -32,7 +34,7 @@ namespace Modules.Classroom.Api
         }
 
         [HttpGet]
-        // [HasPermission("classroom:read")]
+        [HasPermission(ClassroomAuthorizationCatalog.View)]
         public async Task<ActionResult<PagedResult<GetListClassroomQueryResult>>> GetClassrooms(
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20,
@@ -52,7 +54,7 @@ namespace Modules.Classroom.Api
         }
 
         [HttpGet("{id}")]
-        // [HasPermission("classroom:read")]
+        [HasPermission(ClassroomAuthorizationCatalog.View)]
         public async Task<ActionResult<GetClassroomQueryResult>> GetClassroomById([FromRoute] Guid id)
         {
             var result = await _query.Send(new GetClassroomQuery
@@ -67,7 +69,7 @@ namespace Modules.Classroom.Api
         }
 
         [HttpPut("{id}")]
-        // [HasPermission("classroom:write")]
+        [HasPermission(ClassroomAuthorizationCatalog.Update)]
         public async Task<IActionResult> UpdateClassroom([FromRoute] Guid id, [FromBody] UpdateClassroomCommand command)
         {
             if (command.Id == Guid.Empty)
@@ -80,7 +82,7 @@ namespace Modules.Classroom.Api
         }
 
         [HttpDelete("{id}")]
-        // [HasPermission("classroom:write")]
+        [HasPermission(ClassroomAuthorizationCatalog.Delete)]
         public async Task<IActionResult> DeleteClassroom([FromRoute] Guid id)
         {
             var result = await _command.Send(new DeleteClassroomByIdCommand { Id = id });

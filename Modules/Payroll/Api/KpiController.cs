@@ -1,3 +1,5 @@
+using Modules.Payroll.Authorization;
+using BuildingBlocks.Security;
 using Infrastructure.Command;
 using Infrastructure.Query;
 using Microsoft.AspNetCore.Mvc;
@@ -29,6 +31,7 @@ namespace Modules.Payroll.Api
 
         // Monthly KPI evaluation per classroom
         [HttpGet]
+        [HasPermission(PayrollAuthorizationCatalog.KpiView)]
         public async Task<ActionResult<List<TeacherClassMonthlyKPIDTO>>> GetMonthlyKPIs(
             [FromQuery] Guid? classroomId,
             [FromQuery] int? year,
@@ -44,17 +47,16 @@ namespace Modules.Payroll.Api
         }
 
         [HttpPost]
+        [HasPermission(PayrollAuthorizationCatalog.KpiManage)]
         public async Task<IActionResult> UpsertMonthlyKPI([FromBody] UpsertTeacherClassMonthlyKPICommand command)
         {
+            // A class that is not active is refused by the handler (400 with the reason).
             var id = await _command.Send(command);
-            if (id == Guid.Empty)
-            {
-                return BadRequest("Chỉ được đánh giá KPI cho các lớp học có trạng thái Hoạt động.");
-            }
             return Ok(id);
         }
 
         [HttpDelete("{id}")]
+        [HasPermission(PayrollAuthorizationCatalog.KpiManage)]
         public async Task<IActionResult> DeleteMonthlyKPI([FromRoute] Guid id)
         {
             var result = await _command.Send(new DeleteTeacherClassMonthlyKPICommand { Id = id });
@@ -63,6 +65,7 @@ namespace Modules.Payroll.Api
 
         // KPI criteria
         [HttpGet("Criteria")]
+        [HasPermission(PayrollAuthorizationCatalog.KpiConfigView)]
         public async Task<IActionResult> GetKPICriteria()
         {
             var result = await _query.Send(new GetListKPICriteriaQuery());
@@ -70,6 +73,7 @@ namespace Modules.Payroll.Api
         }
 
         [HttpPost("Criteria")]
+        [HasPermission(PayrollAuthorizationCatalog.KpiConfigManage)]
         public async Task<IActionResult> UpsertKPICriteria([FromBody] UpsertKPICriteriaCommand command)
         {
             var id = await _command.Send(command);
@@ -77,6 +81,7 @@ namespace Modules.Payroll.Api
         }
 
         [HttpDelete("Criteria/{id}")]
+        [HasPermission(PayrollAuthorizationCatalog.KpiConfigManage)]
         public async Task<IActionResult> DeleteKPICriteria([FromRoute] Guid id)
         {
             var result = await _command.Send(new DeleteKPICriteriaCommand(id));
@@ -85,6 +90,7 @@ namespace Modules.Payroll.Api
 
         // KPI scales
         [HttpGet("Scales")]
+        [HasPermission(PayrollAuthorizationCatalog.KpiConfigView)]
         public async Task<IActionResult> GetKPIScales()
         {
             var result = await _query.Send(new GetListKPIScaleQuery());
@@ -92,6 +98,7 @@ namespace Modules.Payroll.Api
         }
 
         [HttpPost("Scales")]
+        [HasPermission(PayrollAuthorizationCatalog.KpiConfigManage)]
         public async Task<IActionResult> UpsertKPIScale([FromBody] UpsertKPIScaleCommand command)
         {
             var id = await _command.Send(command);
@@ -99,6 +106,7 @@ namespace Modules.Payroll.Api
         }
 
         [HttpDelete("Scales/{id}")]
+        [HasPermission(PayrollAuthorizationCatalog.KpiConfigManage)]
         public async Task<IActionResult> DeleteKPIScale([FromRoute] Guid id)
         {
             var result = await _command.Send(new DeleteKPIScaleCommand(id));

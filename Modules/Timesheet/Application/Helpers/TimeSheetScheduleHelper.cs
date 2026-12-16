@@ -1,5 +1,6 @@
 using Domain.Entities.TimeSheet;
 using Domain.Repositories;
+using Modules.Classroom.Contracts;
 
 namespace Modules.Timesheet.Application.Helpers
 {
@@ -18,10 +19,10 @@ namespace Modules.Timesheet.Application.Helpers
         /// Returns the scheduled teacher only when they differ from the class's own teacher
         /// (a substitute); null means "the class's teacher taught", which is stored as no override.
         /// </summary>
-        public static async Task<Guid?> ResolveSubstituteTeacherAsync(IUnitOfWork unitOfWork, Guid classroomId, Guid? scheduleTeacherId)
+        public static async Task<Guid?> ResolveSubstituteTeacherAsync(IClassroomQueries classrooms, Guid classroomId, Guid? scheduleTeacherId)
         {
             if (!scheduleTeacherId.HasValue || scheduleTeacherId.Value == Guid.Empty) return null;
-            var classroom = await unitOfWork.Classrooms.GetByIdAsync(classroomId);
+            var classroom = await classrooms.FindAsync(classroomId);
             return classroom?.TeacherId == scheduleTeacherId ? null : scheduleTeacherId;
         }
 
@@ -29,7 +30,7 @@ namespace Modules.Timesheet.Application.Helpers
         /// Auto-creates a TimeSheet, ClassRoomTimeSheet, and TimesheetReviews
         /// based on the latest ClassRoomTimeSheet for the given classroom.
         /// </summary>
-        public static async Task CreateAutoTimeSheetAsync(IUnitOfWork unitOfWork, Guid classroomId, DateTime scheduledDate, Guid? scheduleTeacherId = null)
+        public static async Task CreateAutoTimeSheetAsync(IUnitOfWork unitOfWork, IClassroomQueries classrooms, Guid classroomId, DateTime scheduledDate, Guid? scheduleTeacherId = null)
         {
             var classRoomTimeSheets = await unitOfWork.ClassRoomTimeSheets
                 .GetListByConditionAsync(x => x.ClassRoomId == classroomId);
@@ -52,7 +53,7 @@ namespace Modules.Timesheet.Application.Helpers
                         Name = TimeHelper.GenerateTimesheetName(scheduledDate),
                         Date = scheduledDate.Date,
                         Description = lastTimeSheet.Description ?? string.Empty,
-                        CreatedDate = DateTime.Now
+                        CreatedDate = DateTime.UtcNow
                     };
 
                     var newClassRoomTimeSheet = new ClassRoomTimeSheet
@@ -61,8 +62,8 @@ namespace Modules.Timesheet.Application.Helpers
                         TimeSheetId = newTimeSheet.Id,
                         ClassRoomId = classroomId,
                         NumberOfStudent = lastClassRoomTimeSheet.NumberOfStudent,
-                        TeacherId = await ResolveSubstituteTeacherAsync(unitOfWork, classroomId, scheduleTeacherId),
-                        CreatedDate = DateTime.Now
+                        TeacherId = await ResolveSubstituteTeacherAsync(classrooms, classroomId, scheduleTeacherId),
+                        CreatedDate = DateTime.UtcNow
                     };
 
                     var newReviews = previousReviews.Select(r => new TimesheetReview
@@ -72,7 +73,7 @@ namespace Modules.Timesheet.Application.Helpers
                         TimesheetId = newTimeSheet.Id,
                         Review = string.Empty,
                         Progress = 0,
-                        CreatedDate = DateTime.Now
+                        CreatedDate = DateTime.UtcNow
                     }).ToList();
 
                     await unitOfWork.TimeSheets.AddAsync(newTimeSheet);

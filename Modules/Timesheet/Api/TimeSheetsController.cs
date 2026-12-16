@@ -1,3 +1,6 @@
+using Modules.Timesheet.Authorization;
+using BuildingBlocks.Authorization.Enforcement;
+using BuildingBlocks.Security;
 using Infrastructure.Command;
 using Infrastructure.Query;
 using Microsoft.AspNetCore.Mvc;
@@ -14,15 +17,17 @@ namespace Modules.Timesheet.Api
     {
         private readonly ICommandRunner _command;
         private readonly IQueryRunner _query;
+        private readonly IPermissionService _permissions;
 
-        public TimeSheetsController(ICommandRunner command, IQueryRunner query)
+        public TimeSheetsController(ICommandRunner command, IQueryRunner query, IPermissionService permissions)
         {
             _command = command;
             _query = query;
+            _permissions = permissions;
         }
 
         [HttpPost]
-        // [HasPermission("timesheet:write")]
+        [HasPermission(TimesheetAuthorizationCatalog.Create)]
         public async Task<IActionResult> CreateTimeSheet([FromBody] CreateTimesheetCommand command)
         {
             var id = await _command.Send(command);
@@ -30,19 +35,21 @@ namespace Modules.Timesheet.Api
         }
 
         [HttpGet]
-        // [HasPermission("timesheet:read")]
+        [HasPermission(TimesheetAuthorizationCatalog.View)]
         public async Task<ActionResult<PagedTimesheetResult>> GetTimeSheets(
             [FromQuery] string? month,
             [FromQuery] int? year,
             [FromQuery] Guid? teacherId,
             [FromQuery] int page = 1,
-            [FromQuery] int pageSize = 20)
+            [FromQuery] int pageSize = 20,
+            CancellationToken cancellationToken = default)
         {
             var result = await _query.Send(new GetListTimesheetQuery
             {
                 Month = month,
                 Year = year,
                 SelectedTeacherId = teacherId,
+                ViewAllTeachers = await _permissions.HasAsync(TimesheetAuthorizationCatalog.ViewAll, cancellationToken),
                 Page = page,
                 PageSize = pageSize
             });
@@ -54,7 +61,7 @@ namespace Modules.Timesheet.Api
         }
 
         [HttpPut("{id}")]
-        // [HasPermission("timesheet:write")]
+        [HasPermission(TimesheetAuthorizationCatalog.Update)]
         public async Task<IActionResult> UpdateTimeSheet([FromRoute] Guid id, [FromBody] UpdateTimesheetCommand command)
         {
             if (command.Id == Guid.Empty)
@@ -67,7 +74,7 @@ namespace Modules.Timesheet.Api
         }
 
         [HttpDelete("{id}")]
-        // [HasPermission("timesheet:write")]
+        [HasPermission(TimesheetAuthorizationCatalog.Delete)]
         public async Task<IActionResult> DeleteTimeSheet([FromRoute] Guid id)
         {
             var result = await _command.Send(new DeleteTimesheetByIdCommand { Id = id });

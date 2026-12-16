@@ -32,7 +32,7 @@ namespace Modules.Timesheet.Contracts
         /// <summary>KPI factor of the class in the entry's month (1 when no KPI recorded).</summary>
         public decimal KpiFactor { get; set; } = 1.0m;
 
-        /// <summary>Charity tax of this entry: (Salary * KpiFactor + Allowance) * 2%. Unrounded so entries sum to the monthly tax.</summary>
+        /// <summary>This entry's share of its teacher's monthly tax (by gross). Unrounded so entries sum to the monthly tax.</summary>
         public decimal Tax { get; set; }
 
         public List<TimesheetReviewDTO> Reviews { get; set; } = new List<TimesheetReviewDTO>();

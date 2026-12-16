@@ -1,3 +1,4 @@
+using BuildingBlocks.Authorization.Catalog;
 using BuildingBlocks.Identity;
 using Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
@@ -91,6 +92,33 @@ namespace Infrastructure.Identity
                            AND r.IsDeleted = 0 AND r.Code IN ({placeholders})";
 
             var rows = await _context.Database.SqlQueryRaw<UserRow>(sql, parameters).ToListAsync(cancellationToken);
+            return rows.Select(ToUser).ToList();
+        }
+
+        public async Task<IReadOnlyList<DirectoryUser>> GetByPermissionAsync(string tenantId, string permission, bool includeAdministrators, CancellationToken cancellationToken = default)
+        {
+            var separator = permission.IndexOf(CatalogCode.Separator, StringComparison.Ordinal);
+            if (separator <= 0) return Array.Empty<DirectoryUser>();
+            var moduleAccess = permission[..separator] + CatalogCode.Separator + CatalogCode.AccessAction;
+
+            // A grant counts only through a non-deleted role of the user's own tenant and an active catalog code.
+            const string Grants = @"EXISTS (SELECT 1 FROM userroles gur
+                                      JOIN roles gr ON gr.Id = gur.RoleId AND gr.TenantId = u.TenantId AND gr.IsDeleted = 0
+                                      JOIN rolepermissions grp ON grp.RoleId = gr.Id
+                                      JOIN permissions gp ON gp.Id = grp.PermissionId AND gp.IsActive = 1 AND gp.IsDeleted = 0
+                                      WHERE gur.UserId = u.Id AND gp.Code = {CODE})";
+            var sql = $@"SELECT {Columns}
+                         FROM users u
+                         WHERE u.TenantId = {{0}} AND u.IsDeleted = 0 AND u.IsEnabled = 1
+                           AND (({Grants.Replace("{CODE}", "{1}")} AND {Grants.Replace("{CODE}", "{2}")})
+                                OR ({{3}} = 1 AND EXISTS (SELECT 1 FROM userroles aur
+                                      JOIN roles ar ON ar.Id = aur.RoleId AND ar.TenantId = u.TenantId AND ar.IsDeleted = 0
+                                      WHERE aur.UserId = u.Id AND ar.IsSystem = 1 AND ar.Code = {{4}})))
+                         ORDER BY u.Username";
+
+            var rows = await _context.Database
+                .SqlQueryRaw<UserRow>(sql, tenantId, permission, moduleAccess, includeAdministrators ? 1 : 0, AppRoles.Admin)
+                .ToListAsync(cancellationToken);
             return rows.Select(ToUser).ToList();
         }
 

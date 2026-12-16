@@ -1,3 +1,5 @@
+using Modules.Student.Authorization;
+using BuildingBlocks.Security;
 using BuildingBlocks.Models;
 using Infrastructure.Command;
 using Infrastructure.Query;
@@ -24,7 +26,7 @@ namespace Modules.Student.Api
         }
 
         [HttpPost]
-        // [HasPermission("student:write")]
+        [HasPermission(StudentAuthorizationCatalog.Create)]
         public async Task<IActionResult> CreateStudent([FromBody] CreateStudentCommand command)
         {
             var id = await _command.Send(command);
@@ -32,7 +34,7 @@ namespace Modules.Student.Api
         }
 
         [HttpGet]
-        // [HasPermission("student:read")]
+        [HasPermission(StudentAuthorizationCatalog.View)]
         public async Task<ActionResult<PagedResult<GetListStudentQueryResult>>> GetStudents(
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20,
@@ -56,7 +58,7 @@ namespace Modules.Student.Api
         }
 
         [HttpPut("{id}")]
-        // [HasPermission("student:write")]
+        [HasPermission(StudentAuthorizationCatalog.Update)]
         public async Task<IActionResult> UpdateStudent([FromRoute] Guid id, [FromBody] UpdateStudentCommand command)
         {
             if (command.Id == Guid.Empty)
@@ -69,7 +71,7 @@ namespace Modules.Student.Api
         }
 
         [HttpDelete("{id}")]
-        // [HasPermission("student:write")]
+        [HasPermission(StudentAuthorizationCatalog.Delete)]
         public async Task<IActionResult> DeleteStudent([FromRoute] Guid id)
         {
             var result = await _command.Send(new DeleteStudentByIdCommand { Id = id });

@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using BuildingBlocks.Models;
 using MediatR;
 using Microsoft.AspNetCore.Http;
@@ -22,24 +21,13 @@ namespace BuildingBlocks.Behaviors
                 var user = _httpContextAccessor.HttpContext?.User;
                 if (user?.Identity?.IsAuthenticated == true)
                 {
-                    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                        ?? user.FindFirst("sub")?.Value;
+                    // Claim names are not remapped (MapInboundClaims = false): sub is the user id.
+                    var userIdClaim = user.FindFirst("sub")?.Value;
 
                     if (Guid.TryParse(userIdClaim, out var userId))
                     {
                         userContextQuery.CurrentUserId = userId;
                     }
-
-                    userContextQuery.Roles = user.FindAll(ClaimTypes.Role)
-                        .Concat(user.FindAll("role"))
-                        .Select(c => c.Value)
-                        .Distinct()
-                        .ToList();
-
-                    userContextQuery.Permissions = user.FindAll("permissions")
-                        .Select(c => c.Value)
-                        .Distinct()
-                        .ToList();
                 }
             }
 

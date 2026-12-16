@@ -2,26 +2,35 @@ using System.Globalization;
 using Domain.Repositories;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using Modules.Timesheet.Contracts;
+using Modules.Classroom.Contracts;
 using Modules.Payroll.Contracts;
+using Modules.Timesheet.Contracts;
 
 namespace Modules.Timesheet.Application.Queries.GetListTimesheet
 {
     public class GetListTimesheetQueryHandler : IRequestHandler<GetListTimesheetQuery, PagedTimesheetResult>
     {
         private readonly IUnitOfWork _unitOfWork;
-        private const decimal TaxRate = 0.02m;
-        private readonly ICalculationSalaryService _calculationSalaryService;
+        private readonly IPayrollRates _rates;
+        private readonly ITaxService _taxService;
+        private readonly IClassroomQueries _classrooms;
 
-        public GetListTimesheetQueryHandler(IUnitOfWork unitOfWork, ICalculationSalaryService calculationSalaryService)
+        public GetListTimesheetQueryHandler(IUnitOfWork unitOfWork, IPayrollRates rates, ITaxService taxService, IClassroomQueries classrooms)
         {
             _unitOfWork = unitOfWork;
-            _calculationSalaryService = calculationSalaryService;
+            _rates = rates;
+            _taxService = taxService;
+            _classrooms = classrooms;
         }
 
         public async Task<PagedTimesheetResult> Handle(GetListTimesheetQuery request, CancellationToken cancellationToken)
         {
-            // TODO: Role check for non-full access users commented out for future implementation
+            // Without TIMESHEET.VIEW_ALL only the caller's own rows; with it, the selected teacher (or everyone).
+            // A caller without a user id must never fall through to "no teacher filter", which would mean everyone.
+            if (!request.IsFullAccess && (request.CurrentUserId is null || request.CurrentUserId == Guid.Empty))
+            {
+                return EmptyResult(request.Page <= 0 ? 1 : request.Page, request.PageSize <= 0 ? 20 : request.PageSize);
+            }
             var targetTeacherId = (!request.IsFullAccess)
                 ? request.CurrentUserId
                 : (request.SelectedTeacherId);
@@ -45,18 +54,19 @@ namespace Modules.Timesheet.Application.Queries.GetListTimesheet
                 reqMonthNumber = idx + 1;
             }
 
+            // Classes are the Classroom module's: their details come through IClassroomQueries, not a join.
             var baseQuery =
                 from r in _unitOfWork.ClassRoomTimeSheets.GetAll()
-                where r.TimeSheetId != null
+                where r.TimeSheetId != null && r.ClassRoomId != null
                 join ts in _unitOfWork.TimeSheets.GetAll() on r.TimeSheetId equals ts.Id
-                join cls in _unitOfWork.Classrooms.GetAll() on r.ClassRoomId equals cls.Id
-                select new { r, ts, cls };
+                select new { r, ts };
 
             if (targetTeacherId.HasValue && targetTeacherId.Value != Guid.Empty)
             {
                 var teacherId = targetTeacherId.Value;
                 // A recorded substitute wins over the class's own teacher.
-                baseQuery = baseQuery.Where(x => (x.r.TeacherId ?? x.cls.TeacherId) == teacherId);
+                var ownClassIds = await _classrooms.GetIdsOfTeacherAsync(teacherId, cancellationToken);
+                baseQuery = baseQuery.Where(x => x.r.TeacherId == teacherId || (x.r.TeacherId == null && ownClassIds.Contains(x.r.ClassRoomId!.Value)));
             }
 
             if (request.Year.HasValue)
@@ -107,22 +117,42 @@ namespace Modules.Timesheet.Application.Queries.GetListTimesheet
             var rangeStart = new DateTime(oldest.Year, oldest.Month, 1);
             var rangeEnd = new DateTime(newest.Year, newest.Month, 1).AddMonths(1);
 
-            var rows = await baseQuery
+            var sessionRows = await baseQuery
                 .Where(x => x.ts.Date >= rangeStart && x.ts.Date < rangeEnd)
                 .Select(x => new
                 {
                     TimesheetId = x.ts.Id,
-                    ClassroomId = x.cls.Id,
+                    ClassroomId = x.r.ClassRoomId!.Value,
                     x.ts.Description,
                     x.ts.Date,
                     x.r.NumberOfStudent,
-                    Level = x.r.Level ?? x.cls.Level,
-                    x.cls.ClassCode,
-                    x.cls.Allowance,
+                    x.r.Level,
                     SessionTeacherId = x.r.TeacherId,
-                    ClassTeacherId = x.cls.TeacherId
                 })
                 .ToListAsync(cancellationToken);
+
+            var classes = (await _classrooms.GetByIdsAsync(sessionRows.Select(x => x.ClassroomId).Distinct().ToList(), cancellationToken))
+                .ToDictionary(c => c.Id);
+            var rows = sessionRows
+                .Where(x => classes.ContainsKey(x.ClassroomId))
+                .Select(x =>
+                {
+                    var cls = classes[x.ClassroomId];
+                    return new
+                    {
+                        x.TimesheetId,
+                        x.ClassroomId,
+                        x.Description,
+                        x.Date,
+                        x.NumberOfStudent,
+                        Level = x.Level ?? cls.Level,
+                        cls.ClassCode,
+                        cls.Allowance,
+                        x.SessionTeacherId,
+                        ClassTeacherId = cls.TeacherId,
+                    };
+                })
+                .ToList();
 
             // 3) Reviews in a single extra query.
             var timesheetIds = rows.Select(x => x.TimesheetId).Distinct().ToList();
@@ -152,36 +182,16 @@ namespace Modules.Timesheet.Application.Queries.GetListTimesheet
                         Progress = r.Progress
                     }).ToList());
 
-            var salaries = await _unitOfWork.Salaries.GetAll()
-                .Where(s => s.IsActive)
-                .ToListAsync(cancellationToken);
-
+            // Rates and KPI factors are Payroll's: the same ones the payroll report uses.
+            var rates = await _rates.GetSessionRatesAsync(cancellationToken);
             var kpiYears = pageMonths.Select(m => m.Year).Distinct().ToList();
-            var monthlyKpiList = await _unitOfWork.TeacherClassMonthlyKPIs.GetAll()
-                .Where(k => k.IsActive && kpiYears.Contains(k.Year))
-                .ToListAsync(cancellationToken);
-            var monthlyKpis = monthlyKpiList
-                .GroupBy(k => (k.ClassroomId, k.Year, k.Month))
-                .ToDictionary(g => g.Key, g => g.First());
-
-            var salariesByLevel = salaries
-                .GroupBy(s => s.Level)
-                .ToDictionary(g => g.Key, g => g.ToList());
+            var kpiFactors = await _rates.GetKpiFactorsAsync(kpiYears, cancellationToken);
 
             var resultList = rows
                 .Select(t =>
                 {
-                    decimal amount = 0;
-
-                    if (salariesByLevel.TryGetValue(t.Level, out var salaryList) && salaryList.Count > 0)
-                    {
-                        var maxStudent = salaryList.Max(s => s.NumberOfStudent);
-                        var target = t.NumberOfStudent >= maxStudent ? maxStudent : t.NumberOfStudent;
-                        amount = salaryList
-                            .Where(s => s.NumberOfStudent == target)
-                            .Select(s => s.Money)
-                            .FirstOrDefault();
-                    }
+                    // Same rate lookup as the payroll report (MonthlyPayrollCalculator), so both show the same pay.
+                    var amount = rates.For(t.Level, t.NumberOfStudent);
 
                     var allowance = t.Allowance;
                     return new TimeSheetDTO
@@ -206,6 +216,10 @@ namespace Modules.Timesheet.Application.Queries.GetListTimesheet
                 .OrderByDescending(x => x.Date)
                 .ToList();
 
+            // The tax rule of each teacher for each month (their contract type in force that month, else the default type).
+            var taxPlans = await _taxService.ResolveAsync(
+                resultList.Select(e => (e.TeacherId, e.Date.Year, e.Date.Month)), cancellationToken);
+
             var groupedResult = resultList
                 .GroupBy(ts => new
                 {
@@ -218,28 +232,33 @@ namespace Modules.Timesheet.Application.Queries.GetListTimesheet
                     var year = g.Key.Year;
                     var monthInt = g.Key.MonthInt;
 
-                    // Calculate total teaching salary with KPI factor for each class in this month
-                    decimal teachingSalaryWithKPI = 0;
-                    var classGroups = g.GroupBy(x => x.ClassroomId);
-                    foreach (var cg in classGroups)
+                    // KPI factor per class for the month; an entry's gross is its salary with KPI plus its allowance.
+                    foreach (var cg in g.GroupBy(x => x.ClassroomId))
                     {
-                        var baseClassSalarySum = cg.Sum(x => x.Salary);
-                        var kpiFactor = monthlyKpis.TryGetValue((cg.Key, year, monthInt), out var kpiRecord)
-                                ? _calculationSalaryService.CalculateKi(kpiRecord.KPI)
-                                : 1.0m;
-                        teachingSalaryWithKPI += baseClassSalarySum * kpiFactor;
-
-                        foreach (var entry in cg)
-                        {
-                            entry.KpiFactor = kpiFactor;
-                            entry.Tax = (entry.Salary * kpiFactor + entry.Allowance) * TaxRate;
-                        }
+                        var kpiFactor = kpiFactors.TryGetValue((cg.Key, year, monthInt), out var factor) ? factor : 1.0m;
+                        foreach (var entry in cg) entry.KpiFactor = kpiFactor;
                     }
 
                     decimal allowanceTotal = g.Sum(x => x.Allowance);
-                    decimal grossTotal = teachingSalaryWithKPI + allowanceTotal;
-                    decimal taxforCharity = Math.Round(grossTotal * TaxRate, 2);
-                    decimal netTotal = grossTotal - taxforCharity;
+                    decimal grossTotal = g.Sum(x => x.Salary * x.KpiFactor + x.Allowance);
+
+                    // Tax is computed on each teacher's whole monthly gross (thresholds and brackets need the total),
+                    // then shared out over that teacher's entries in proportion to their gross.
+                    decimal taxTotal = 0;
+                    var labels = new List<string>();
+                    foreach (var teacherEntries in g.GroupBy(x => x.TeacherId))
+                    {
+                        var plan = taxPlans.TryGetValue((teacherEntries.Key, year, monthInt), out var found) ? found : TaxPlan.Fallback;
+                        var teacherGross = teacherEntries.Sum(x => x.Salary * x.KpiFactor + x.Allowance);
+                        var teacherTax = plan.Compute(teacherGross);
+                        taxTotal += teacherTax;
+                        if (!labels.Contains(plan.Label)) labels.Add(plan.Label);
+                        foreach (var entry in teacherEntries)
+                        {
+                            var entryGross = entry.Salary * entry.KpiFactor + entry.Allowance;
+                            entry.Tax = teacherGross == 0 ? 0 : teacherTax * entryGross / teacherGross;
+                        }
+                    }
 
                     return new TimesheetResult
                     {
@@ -247,8 +266,9 @@ namespace Modules.Timesheet.Application.Queries.GetListTimesheet
                         TimeSheet = g.ToList(),
                         AllowanceTotal = allowanceTotal,
                         GrossTotal = grossTotal,
-                        TaxforCharity = taxforCharity,
-                        NetTotal = netTotal
+                        TaxforCharity = taxTotal,
+                        TaxLabel = labels.Count == 1 ? labels[0] : "Nhiều cách tính (theo từng giáo viên)",
+                        NetTotal = grossTotal - taxTotal
                     };
                 })
                 .ToList();

@@ -1,3 +1,5 @@
+using Modules.Timesheet.Authorization;
+using BuildingBlocks.Security;
 using Infrastructure.Command;
 using Infrastructure.Query;
 using Microsoft.AspNetCore.Mvc;
@@ -23,7 +25,7 @@ namespace Modules.Timesheet.Api
         }
 
         [HttpGet]
-        // [HasPermission("timesheet:read")]
+        [HasPermission(TimesheetAuthorizationCatalog.ScheduleView)]
         public async Task<ActionResult<List<GetListTimeSheetScheduleQueryResult>>> GetSchedules(
             [FromQuery] DateTime? fromDate,
             [FromQuery] DateTime? toDate,
@@ -41,7 +43,7 @@ namespace Modules.Timesheet.Api
         }
 
         [HttpPost]
-        // [HasPermission("timesheet:write")]
+        [HasPermission(TimesheetAuthorizationCatalog.ScheduleManage)]
         public async Task<IActionResult> CreateSchedule([FromBody] CreateTimeSheetScheduleCommand command)
         {
             var id = await _command.Send(command);
@@ -49,7 +51,7 @@ namespace Modules.Timesheet.Api
         }
 
         [HttpPost("clone-week")]
-        // [HasPermission("timesheet:write")]
+        [HasPermission(TimesheetAuthorizationCatalog.ScheduleManage)]
         public async Task<ActionResult<CloneWeekTimeSheetScheduleResult>> CloneWeekSchedules([FromBody] CloneWeekTimeSheetScheduleCommand command)
         {
             var result = await _command.Send(command);
@@ -57,7 +59,7 @@ namespace Modules.Timesheet.Api
         }
 
         [HttpPut("{id}")]
-        // [HasPermission("timesheet:write")]
+        [HasPermission(TimesheetAuthorizationCatalog.ScheduleManage)]
         public async Task<IActionResult> UpdateSchedule([FromRoute] Guid id, [FromBody] UpdateTimeSheetScheduleCommand command)
         {
             if (command.Id == Guid.Empty)
@@ -69,7 +71,7 @@ namespace Modules.Timesheet.Api
         }
 
         [HttpDelete("{id}")]
-        // [HasPermission("timesheet:write")]
+        [HasPermission(TimesheetAuthorizationCatalog.ScheduleManage)]
         public async Task<IActionResult> DeleteSchedule([FromRoute] Guid id)
         {
             var result = await _command.Send(new DeleteTimeSheetScheduleCommand { Id = id });

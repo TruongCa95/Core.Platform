@@ -1,4 +1,4 @@
-using Modules.Notification.Application;
+using Modules.Notification.Application.Services;
 using Xunit;
 
 namespace TimeSheetManagement.Tests

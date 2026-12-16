@@ -1,16 +1,19 @@
 using Domain.Repositories;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Modules.Classroom.Contracts;
 
 namespace Modules.Timesheet.Application.Queries.GetListTimeSheetSchedule
 {
     public class GetListTimeSheetScheduleQueryHandler : IRequestHandler<GetListTimeSheetScheduleQuery, List<GetListTimeSheetScheduleQueryResult>>
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IClassroomQueries _classrooms;
 
-        public GetListTimeSheetScheduleQueryHandler(IUnitOfWork unitOfWork)
+        public GetListTimeSheetScheduleQueryHandler(IUnitOfWork unitOfWork, IClassroomQueries classrooms)
         {
             _unitOfWork = unitOfWork;
+            _classrooms = classrooms;
         }
 
         public async Task<List<GetListTimeSheetScheduleQueryResult>> Handle(GetListTimeSheetScheduleQuery request, CancellationToken cancellationToken)
@@ -20,11 +23,7 @@ namespace Modules.Timesheet.Application.Queries.GetListTimeSheetSchedule
                 ? request.CurrentUserId
                 : (request.SelectedTeacherId);
 
-            var query = _unitOfWork.TimeSheetSchedules.GetListByCondition(s => s.IsActive)
-                .Join(_unitOfWork.Classrooms.GetAll(),
-                      s => s.ClassroomId,
-                      c => c.Id,
-                      (s, c) => new { s, c });
+            var query = _unitOfWork.TimeSheetSchedules.GetAll().Where(s => s.IsActive).Select(s => new { s });
 
             if (targetTeacherId.HasValue && targetTeacherId.Value != Guid.Empty)
             {
@@ -49,30 +48,41 @@ namespace Modules.Timesheet.Application.Queries.GetListTimeSheetSchedule
                 query = query.Where(x => x.s.ScheduledDate <= request.ToDate.Value.Date);
             }
 
-            var list = await query
+            var schedules = await query
                 .OrderBy(x => x.s.ScheduledDate)
                 .ThenBy(x => x.s.StartTime)
-                .Select(x => new GetListTimeSheetScheduleQueryResult
-                {
-                    Id = x.s.Id,
-                    ClassroomId = x.s.ClassroomId,
-                    ClassCode = x.c.ClassCode,
-                    ClassName = x.c.ClassName,
-                    Level = (int)x.c.Level,
-                    Location = x.c.Location,
-                    TeacherId = x.s.TeacherId,
-                    ScheduledDate = x.s.ScheduledDate,
-                    StartTime = x.s.StartTime.ToString(@"hh\:mm"),
-                    EndTime = x.s.EndTime.ToString(@"hh\:mm"),
-                    RoomName = x.s.RoomName ?? x.c.Location,
-                    Note = x.s.Note,
-                    Status = x.s.Status,
-                    IsActive = x.s.IsActive,
-                    CreatedDate = x.s.CreatedDate
-                })
+                .Select(x => x.s)
                 .ToListAsync(cancellationToken);
 
-            return list;
+            // Class details come from the Classroom module; a schedule of an unknown class is not listed.
+            var classes = (await _classrooms.GetByIdsAsync(schedules.Select(s => s.ClassroomId).Distinct().ToList(), cancellationToken))
+                .ToDictionary(c => c.Id);
+
+            return schedules
+                .Where(s => classes.ContainsKey(s.ClassroomId))
+                .Select(s =>
+                {
+                    var c = classes[s.ClassroomId];
+                    return new GetListTimeSheetScheduleQueryResult
+                    {
+                        Id = s.Id,
+                        ClassroomId = s.ClassroomId,
+                        ClassCode = c.ClassCode,
+                        ClassName = c.ClassName,
+                        Level = (int)c.Level,
+                        Location = c.Location,
+                        TeacherId = s.TeacherId,
+                        ScheduledDate = s.ScheduledDate,
+                        StartTime = s.StartTime.ToString(@"hh\:mm"),
+                        EndTime = s.EndTime.ToString(@"hh\:mm"),
+                        RoomName = s.RoomName ?? c.Location,
+                        Note = s.Note,
+                        Status = s.Status,
+                        IsActive = s.IsActive,
+                        CreatedDate = s.CreatedDate
+                    };
+                })
+                .ToList();
         }
     }
 }

@@ -1,39 +1,20 @@
 # Core.Platform
 
-Modular monolith (.NET 8, ASP.NET Core, MediatR, EF Core + MySQL) for the timesheet / payroll platform.
+Business API cho nền tảng quản lý giáo dục: lớp học, học sinh, chấm công, lịch dạy, chốt công, lương, KPI, thuế, doanh thu và thông báo.
+Modular monolith trên .NET 8, ASP.NET Core, MediatR, EF Core + MySQL. Người dùng, vai trò và quyền do auth service (Identity.Auth) quản lý.
 
-## Layout
-
-```
-Core.Platform/      Host: Program.cs, middleware, MediatR + module wiring (no business controllers)
-BuildingBlocks/     CQRS runners, pipeline behaviors, security, PagedResult, tenant/user context
-SharedKernel/       Entities, enums, repository contracts shared by all modules
-Domain/             IUnitOfWork contract
-Infrastructure/     MySqlDBContext, repositories, UnitOfWork, migrations, AddInfrastructure()
-Modules/
-  Student/          Api/  Application/{Commands,Queries,Validators}  Contracts/  Infrastructure/
-  Classroom/        (same shape)
-  Timesheet/        timesheets + weekly schedules
-  Payroll/          salaries, KPI criteria/scales, monthly KPI, salary calculation
-  Auth, Teacher, Course, Notification   (empty placeholders)
-Tests/
+```bash
+dotnet build Core.Platform.sln
+dotnet run --project Core.Platform --launch-profile Core.Platform.Dev   # http://localhost:5006 (cần MySQL và auth service)
+dotnet test Tests/TimeSheetManagement.Tests
 ```
 
-Rules of thumb
+Tài liệu đầy đủ ở [docs/](docs/README.md):
 
-- A module owns its controllers (`Api/`), handlers, validators and DTOs (`Contracts/`). Namespaces match
-  folders: `Modules.<Module>.Application.Commands.<UseCase>`, `Modules.<Module>.Contracts`.
-- Modules may depend on another module's `Contracts` only (e.g. Timesheet -> `Modules.Classroom.Contracts`,
-  `Modules.Payroll.Contracts`). Never on another module's `Application` namespace.
-- The host registers MediatR once (`Core.Platform/ServiceCollection.cs`); modules only register their own
-  validators/services in `Add<Module>Module()`.
-- Infrastructure does not reference modules.
-- Public routes keep the legacy `api/TimeSheets/...` prefix so existing clients are unaffected.
+- [Bắt đầu](docs/getting-started.md): cài đặt, cấu hình, chạy, test
+- [Kiến trúc](docs/architecture.md): module, ranh giới giữa các module, phân quyền, Unit of Work
+- [Phát triển một tính năng](docs/feature-development.md)
+- [Quy ước viết code](docs/coding-conventions.md)
+- [Database](docs/database.md): migration, triển khai, các script trong `database/`
 
-Not split yet: all entities live in `SharedKernel` and all modules share one `MySqlDBContext` / `IUnitOfWork`.
-
-## Database indexes
-
-`MySQL/scripts/add_query_indexes.sql` adds the indexes declared in `MySqlDBContext` (timesheet date,
-schedule date/teacher/classroom, classroom teacher). It is a script, not an EF migration, because the
-model snapshot is behind the live schema; reconcile that before generating the next migration.
+Hướng dẫn cho AI (tiếng Anh): [docs/ai/development-guide.md](docs/ai/development-guide.md), được nạp qua `CLAUDE.md` và `AGENTS.md`.
