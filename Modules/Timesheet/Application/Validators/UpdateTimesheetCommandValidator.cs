@@ -20,6 +20,8 @@ namespace Modules.Timesheet.Application.Validators
 
             RuleFor(x => x.Date)
                 .NotEmpty().WithMessage("Date is required.");
+
+            TimesheetCompletionRules.Apply(this, x => x.IsCompleted, x => x.Date);
         }
     }
 }

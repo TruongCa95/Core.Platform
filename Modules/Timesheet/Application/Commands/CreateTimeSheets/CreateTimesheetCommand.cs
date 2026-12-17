@@ -15,6 +15,8 @@ namespace Modules.Timesheet.Application.Commands.CreateTimeSheets
 
         public List<TimesheetReviewDTO> TimesheetReviews { get; set; } = new List<TimesheetReviewDTO>();
 
+        /// <summary>The teacher confirms the session as taught ("đã dạy xong"); allowed from the session's day on.</summary>
+        public bool IsCompleted { get; set; }
 
     }
 }

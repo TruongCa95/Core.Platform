@@ -1,4 +1,5 @@
 using System.Globalization;
+using BuildingBlocks.Helpers;
 using Domain.Repositories;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -128,6 +129,7 @@ namespace Modules.Timesheet.Application.Queries.GetListTimesheet
                     x.r.NumberOfStudent,
                     x.r.Level,
                     SessionTeacherId = x.r.TeacherId,
+                    x.ts.CompletedAt,
                 })
                 .ToListAsync(cancellationToken);
 
@@ -150,6 +152,7 @@ namespace Modules.Timesheet.Application.Queries.GetListTimesheet
                         cls.Allowance,
                         x.SessionTeacherId,
                         ClassTeacherId = cls.TeacherId,
+                        x.CompletedAt,
                     };
                 })
                 .ToList();
@@ -208,6 +211,8 @@ namespace Modules.Timesheet.Application.Queries.GetListTimesheet
                         Salary = amount,
                         Allowance = allowance,
                         TotalSalary = amount + allowance,
+                        IsCompleted = t.CompletedAt != null,
+                        CompletedAt = t.CompletedAt.AsUtc(),
                         Reviews = reviewsByTimesheet.TryGetValue(t.TimesheetId, out var revs)
                             ? revs
                             : new List<TimesheetReviewDTO>()
@@ -239,14 +244,17 @@ namespace Modules.Timesheet.Application.Queries.GetListTimesheet
                         foreach (var entry in cg) entry.KpiFactor = kpiFactor;
                     }
 
-                    decimal allowanceTotal = g.Sum(x => x.Allowance);
-                    decimal grossTotal = g.Sum(x => x.Salary * x.KpiFactor + x.Allowance);
+                    // Only sessions confirmed as taught are paid (the same rule as the payroll report); the others are
+                    // listed but earn nothing yet, so they carry no tax either.
+                    var paid = g.Where(x => x.IsCompleted).ToList();
+                    decimal allowanceTotal = paid.Sum(x => x.Allowance);
+                    decimal grossTotal = paid.Sum(x => x.Salary * x.KpiFactor + x.Allowance);
 
                     // Tax is computed on each teacher's whole monthly gross (thresholds and brackets need the total),
                     // then shared out over that teacher's entries in proportion to their gross.
                     decimal taxTotal = 0;
                     var labels = new List<string>();
-                    foreach (var teacherEntries in g.GroupBy(x => x.TeacherId))
+                    foreach (var teacherEntries in paid.GroupBy(x => x.TeacherId))
                     {
                         var plan = taxPlans.TryGetValue((teacherEntries.Key, year, monthInt), out var found) ? found : TaxPlan.Fallback;
                         var teacherGross = teacherEntries.Sum(x => x.Salary * x.KpiFactor + x.Allowance);

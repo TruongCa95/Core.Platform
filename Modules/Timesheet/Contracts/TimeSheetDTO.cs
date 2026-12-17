@@ -35,6 +35,12 @@ namespace Modules.Timesheet.Contracts
         /// <summary>This entry's share of its teacher's monthly tax (by gross). Unrounded so entries sum to the monthly tax.</summary>
         public decimal Tax { get; set; }
 
+        /// <summary>The teacher confirmed the session as taught ("đã dạy xong"); only such sessions are paid.</summary>
+        public bool IsCompleted { get; set; }
+
+        /// <summary>When it was confirmed (UTC), if it was.</summary>
+        public DateTime? CompletedAt { get; set; }
+
         public List<TimesheetReviewDTO> Reviews { get; set; } = new List<TimesheetReviewDTO>();
     }
 }

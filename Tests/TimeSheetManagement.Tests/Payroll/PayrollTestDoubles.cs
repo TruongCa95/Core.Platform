@@ -41,6 +41,7 @@ internal sealed class PayrollUnitOfWork : IUnitOfWork
     public IRepository<TeacherTaxProfile> TeacherTaxProfiles => Profiles;
     public IRepository<PayrollPayment> PayrollPayments => Repo<PayrollPayment>();
     public IRepository<RevenueEntry> RevenueEntries => Repo<RevenueEntry>();
+    public IRepository<KpiChangeRequest> KpiChangeRequests => Repo<KpiChangeRequest>();
     public IRepository<TimeSheet> TimeSheets => Repo<TimeSheet>();
     public IRepository<ClassRoom> Classrooms => Repo<ClassRoom>();
     public IRepository<ClassRoomTimeSheet> ClassRoomTimeSheets => Repo<ClassRoomTimeSheet>();

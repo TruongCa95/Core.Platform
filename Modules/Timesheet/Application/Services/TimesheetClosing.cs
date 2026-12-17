@@ -25,22 +25,49 @@ namespace Modules.Timesheet.Application.Services
 
         /// <summary>The caller's view of the month: lock, own submission, and what the screen offers them.</summary>
         public static async Task<MonthStatusDto> BuildStatusAsync(
-            IUnitOfWork unitOfWork, ICurrentUserService currentUser, IPermissionService permissions, int year, int month, CancellationToken cancellationToken)
+            IUnitOfWork unitOfWork, ICurrentUserService currentUser, IPermissionService permissions, int year, int month, CancellationToken cancellationToken) =>
+            (await BuildStatusesAsync(unitOfWork, currentUser, permissions, new[] { (year, month) }, cancellationToken))[0];
+
+        /// <summary>
+        /// <see cref="BuildStatusAsync"/> for several months at once, in the order given (each month once): one query for
+        /// the periods, one for the caller's submissions and one permission check, whatever the number of months.
+        /// </summary>
+        public static async Task<List<MonthStatusDto>> BuildStatusesAsync(
+            IUnitOfWork unitOfWork, ICurrentUserService currentUser, IPermissionService permissions,
+            IReadOnlyCollection<(int Year, int Month)> months, CancellationToken cancellationToken)
         {
+            var wanted = months.Distinct().ToList();
+            var years = wanted.Select(m => m.Year).Distinct().ToList();
             var user = await currentUser.GetAsync(cancellationToken);
-            var period = await FindPeriodAsync(unitOfWork, year, month, cancellationToken);
-            var locked = period?.IsLocked(DateTime.UtcNow) == true;
-            var status = user.UserId is Guid id ? (await FindSubmissionAsync(unitOfWork, id, year, month, cancellationToken))?.Status : null;
+
+            // Whole years are read and matched in memory: a handful of rows per year, and a simple IN on one column.
+            var periods = (await unitOfWork.TimesheetPeriods.GetAll().Where(p => years.Contains(p.Year)).ToListAsync(cancellationToken))
+                .GroupBy(p => CalendarMonth.Key(p.Year, p.Month))
+                .ToDictionary(g => g.Key, g => g.First());
+            var submissions = user.UserId is Guid id
+                ? (await unitOfWork.TimesheetSubmissions.GetAll().Where(s => s.TeacherId == id && years.Contains(s.Year)).ToListAsync(cancellationToken))
+                    .GroupBy(s => CalendarMonth.Key(s.Year, s.Month))
+                    .ToDictionary(g => g.Key, g => g.First())
+                : new Dictionary<int, TimesheetSubmission>();
+
             // What the screen offers follows the caller's permissions (the old role rule while enforcement is off).
             var reviewsSubmissions = await permissions.HasAsync(TimesheetAuthorizationCatalog.SubmissionView, cancellationToken);
             var editsLockedMonths = await permissions.HasAsync(TimesheetAuthorizationCatalog.LockedEdit, cancellationToken);
             var submits = await permissions.HasAsync(TimesheetAuthorizationCatalog.Submit, cancellationToken);
 
-            return new MonthStatusDto(
-                year, month, period?.LockAt.AsUtc(), locked, reviewsSubmissions,
-                status?.ToString(),
-                TimesheetLockRules.CanEdit(editsLockedMonths, locked, status),
-                submits && TimesheetLockRules.CanSubmit(period?.LockAt != null, status));
+            var now = DateTime.UtcNow;
+            return wanted.Select(m =>
+            {
+                var key = CalendarMonth.Key(m.Year, m.Month);
+                var period = periods.GetValueOrDefault(key);
+                var locked = period?.IsLocked(now) == true;
+                var status = submissions.GetValueOrDefault(key)?.Status;
+                return new MonthStatusDto(
+                    m.Year, m.Month, period?.LockAt.AsUtc(), locked, reviewsSubmissions,
+                    status?.ToString(),
+                    TimesheetLockRules.CanEdit(editsLockedMonths, locked, status),
+                    submits && TimesheetLockRules.CanSubmit(period?.LockAt != null, status));
+            }).ToList();
         }
 
         public static async Task NotifyTeacherAsync(

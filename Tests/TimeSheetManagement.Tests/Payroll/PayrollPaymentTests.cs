@@ -64,9 +64,9 @@ public class PayrollPaymentTests
         _uow.TimesheetSubmissions.As().Items.Add(new TimesheetSubmission { TeacherId = _t2, Year = Year, Month = Month, Status = TimesheetSubmissionStatus.Submitted });
     }
 
-    private void Session(ClassRoom cls, int day, int students, Guid? substitute = null, int month = Month)
+    private void Session(ClassRoom cls, int day, int students, Guid? substitute = null, int month = Month, bool confirmed = true)
     {
-        var ts = new TimeSheet { Date = new DateTime(Year, month, day) };
+        var ts = new TimeSheet { Date = new DateTime(Year, month, day), CompletedAt = confirmed ? DateTime.UtcNow : null };
         _uow.TimeSheets.As().Items.Add(ts);
         _uow.ClassRoomTimeSheets.As().Items.Add(new ClassRoomTimeSheet { ClassRoomId = cls.Id, TimeSheetId = ts.Id, NumberOfStudent = students, TeacherId = substitute });
     }
@@ -93,6 +93,17 @@ public class PayrollPaymentTests
         Assert.Equal((245_000m, 4_900m, 240_100m), (pay[_t2].Gross, pay[_t2].Tax, pay[_t2].Net));
         var standIn = pay[_t2].Lines.Single(l => l.ClassroomId == _classA.Id);
         Assert.Equal((1, 100_000m, 1.25m, 20_000m, 145_000m), (standIn.Sessions, standIn.BaseSalary, standIn.KpiFactor, standIn.Allowance, standIn.Gross));
+    }
+
+    [Fact]
+    public async Task UnconfirmedSessionsAreNotPaid()
+    {
+        // A day that passed without "đã dạy xong" is "chưa xác nhận": listed, but not paid until the teacher confirms it.
+        Session(_classA, 24, 2, confirmed: false);
+
+        var pay = (await _calculator.ComputeAsync(Year, Month)).ToDictionary(p => p.TeacherId);
+
+        Assert.Equal((415_000m, 2), (pay[_t1].Gross, pay[_t1].Sessions));
     }
 
     [Fact]

@@ -65,7 +65,7 @@ Quy tắc cốt lõi: **mỗi module chỉ dùng bảng của chính nó; dữ l
 | Classroom | `Classrooms` |
 | Student | `Students`, `StudentClasses` |
 | Timesheet | `TimeSheets`, `ClassRoomTimeSheets`, `TimesheetReviews`, `TimeSheetSchedules`, `TimesheetPeriods`, `TimesheetSubmissions` |
-| Payroll | `Salaries`, `KPICriterias`, `KPIScales`, `TeacherClassMonthlyKPIs`, `TaxContractTypes`, `TaxRules`, `TeacherTaxProfiles`, `PayrollPayments`, `RevenueEntries` |
+| Payroll | `Salaries`, `KPICriterias`, `KPIScales`, `TeacherClassMonthlyKPIs`, `TaxContractTypes`, `TaxRules`, `TeacherTaxProfiles`, `PayrollPayments`, `RevenueEntries`, `KpiChangeRequests` |
 | Notification | `Notifications`, `Announcements` |
 
 Tham chiếu giữa các project (không được có vòng):
@@ -102,6 +102,12 @@ Chi tiết vận hành: [reference/authorization-operations.md](reference/author
 | Thiếu quyền ACCESS của module hoặc quyền hành động | 403 |
 | Người dùng hoặc tenant không còn hoạt động | 401 |
 | Auth service không trả lời | 503 (không có thời gian ân hạn) |
+
+**Quyền sở hữu dữ liệu của từng người** (ngoài quyền theo module). Ví dụ bảng công: một buổi dạy thuộc về người dạy (người dạy thay nếu có, nếu không là giáo viên của lớp). Không có `TIMESHEET.VIEW_ALL` thì chỉ được thêm, sửa, xóa buổi của chính mình (403). Khóa tháng xét theo **chủ** buổi dạy (tháng đã khóa, hoặc chủ đã submit hay đã được chốt), trừ khi có `TIMESHEET.LOCKED_EDIT`. Quy tắc nằm ở `TimesheetLockGuard.EnsureCanChangeAsync`; mọi lệnh ghi bảng công phải đi qua nó. Tính năng mới có dữ liệu "của từng người" phải kiểm tra quyền sở hữu tương tự, không chỉ kiểm tra quyền module.
+
+**Buổi dạy được trả lương khi đã xác nhận.** Giáo viên điền chi tiết buổi dạy rồi bật "Đã dạy xong" (`TimeSheets.CompletedAt`). Chỉ xác nhận được từ ngày dạy trở đi (theo giờ Việt Nam), và vẫn xác nhận muộn được cho đến khi tháng bị khóa với giáo viên đó. Buổi đã qua ngày mà chưa xác nhận là "Chưa xác nhận": vẫn hiện trong bảng công nhưng không được tính vào Earnings, Gross/Thuế/Net của tháng và bảng lương (`PayrollTimesheetSource` chỉ trả về các buổi đã xác nhận).
+
+**KPI tháng theo lớp phải được duyệt.** Không ai đặt KPI trực tiếp. Người có `PAYROLL.KPI_MANAGE` gửi yêu cầu thay đổi (`KpiChangeRequests`). Lý do của yêu cầu chính là "Lý do đạt KPI" (bắt buộc). Người có `PAYROLL.KPI_APPROVE` (không phải chính người gửi) duyệt hoặc từ chối (khi từ chối phải ghi lý do). Chỉ khi được duyệt, KPI mới được ghi vào `TeacherClassMonthlyKPIs`, bảng mà bảng công và bảng lương đọc. Yêu cầu mới cho cùng lớp, cùng tháng sẽ thay yêu cầu còn đang chờ. Lớp đã chốt công trong tháng thì không cập nhật lại KPI được, gồm ba trường hợp: tháng đã khóa, giáo viên phụ trách hoặc giáo viên dạy lớp trong tháng (kể cả dạy thay) đã được chốt công (Finalized), hoặc đã được duyệt lương (`KpiChangeRules`). Màn hình lấy thông tin này qua `GET api/TimeSheets/KPI/Month`, cùng với danh sách người đã dạy từng lớp trong tháng. Nhờ đó bộ lọc giáo viên tìm được cả lớp mà người đó dạy thay.
 
 ## Lỗi và phản hồi
 

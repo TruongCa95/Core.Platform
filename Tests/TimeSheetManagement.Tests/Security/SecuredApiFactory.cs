@@ -66,7 +66,6 @@ public class SecuredApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:CorePlatformConnectionString",
             "server=127.0.0.1;port=1;database=none;user=none;password=none;Connection Timeout=1");
         // The legacy API-key gate stays off, so every 401 asserted here comes from JWT validation.
-        builder.UseSetting("ApiKey", "");
         builder.UseSetting("JwtSettings:CompromisedKeyIds:0", CompromisedKid);
         builder.UseSetting("Cors:AllowedOrigins:0", FrontendOrigin);
         // The service client of the (fake) Auth service; every request confirms the policy version (V = 0).

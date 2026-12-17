@@ -46,6 +46,7 @@ namespace Infrastructure.Database
         public DbSet<TeacherTaxProfile> TeacherTaxProfiles { get; set; }
 
         public DbSet<PayrollPayment> PayrollPayments { get; set; }
+        public DbSet<KpiChangeRequest> KpiChangeRequests { get; set; }
 
         public DbSet<RevenueEntry> RevenueEntries { get; set; }
 
@@ -53,6 +54,7 @@ namespace Infrastructure.Database
         {
             // Indexes backing the list/filter queries (timesheet by date, schedules by date/teacher/classroom).
             modelBuilder.Entity<TimeSheet>().HasIndex(e => e.Date);
+            modelBuilder.Entity<TimeSheet>().Property(e => e.CompletedBy).HasMaxLength(256);
             modelBuilder.Entity<ClassRoom>().HasIndex(e => e.TeacherId);
             modelBuilder.Entity<TimeSheetSchedule>(entity =>
             {
@@ -120,6 +122,16 @@ namespace Infrastructure.Database
                 entity.Property(e => e.Tax).HasColumnType("decimal(18,2)");
                 entity.Property(e => e.Net).HasColumnType("decimal(18,2)");
                 entity.Property(e => e.LinesJson).HasColumnType("longtext");
+            });
+            modelBuilder.Entity<KpiChangeRequest>(entity =>
+            {
+                entity.HasIndex(e => new { e.Year, e.Month, e.Status });
+                entity.HasIndex(e => new { e.ClassroomId, e.Year, e.Month });
+                entity.Property(e => e.Reason).HasMaxLength(500);
+                entity.Property(e => e.Note).HasMaxLength(500);
+                entity.Property(e => e.ReviewNote).HasMaxLength(500);
+                entity.Property(e => e.RequestedBy).HasMaxLength(256);
+                entity.Property(e => e.ReviewedBy).HasMaxLength(256);
             });
             modelBuilder.Entity<RevenueEntry>(entity =>
             {

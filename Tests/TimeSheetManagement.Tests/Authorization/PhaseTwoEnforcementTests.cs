@@ -187,7 +187,7 @@ public sealed class PhaseTwoEnforcementTests : IClassFixture<PolicyApiFactory>
         Assert.True(failures.Count == 0, string.Join("\n", failures));
         // D8: month lock/finalize/reopen, salary, KPI, tax, payroll payment and revenue changes.
         Assert.Equal(
-            new[] { "PAYROLL.KPI_CONFIG_MANAGE", "PAYROLL.KPI_MANAGE", "PAYROLL.PAYMENT_APPROVE", "PAYROLL.PAYMENT_MARK_PAID", "PAYROLL.REVENUE_MANAGE", "PAYROLL.SALARY_RATE_MANAGE", "PAYROLL.TAX_MANAGE", "PAYROLL.TAX_PROFILE_MANAGE", "TIMESHEET.FINALIZE", "TIMESHEET.PERIOD_LOCK", "TIMESHEET.REOPEN" },
+            new[] { "PAYROLL.KPI_APPROVE", "PAYROLL.KPI_CONFIG_MANAGE", "PAYROLL.KPI_MANAGE", "PAYROLL.PAYMENT_APPROVE", "PAYROLL.PAYMENT_MARK_PAID", "PAYROLL.REVENUE_MANAGE", "PAYROLL.SALARY_RATE_MANAGE", "PAYROLL.TAX_MANAGE", "PAYROLL.TAX_PROFILE_MANAGE", "TIMESHEET.FINALIZE", "TIMESHEET.PERIOD_LOCK", "TIMESHEET.REOPEN" },
             catalog.Permissions.Where(p => p.IsHighRisk).Select(p => p.Code).OrderBy(c => c, StringComparer.Ordinal).ToArray());
     }
 

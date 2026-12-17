@@ -7,6 +7,7 @@ using Modules.Timesheet.Application.Commands.FinalizeTimesheetMonth;
 using Modules.Timesheet.Application.Commands.ReopenTimesheetMonth;
 using Modules.Timesheet.Application.Commands.SetTimesheetPeriodLock;
 using Modules.Timesheet.Application.Commands.SubmitTimesheetMonth;
+using Modules.Timesheet.Application.Queries.GetListMonthClosingStatus;
 using Modules.Timesheet.Application.Queries.GetListTimesheetSubmission;
 using Modules.Timesheet.Application.Queries.GetMonthClosingStatus;
 using Modules.Timesheet.Authorization;
@@ -38,6 +39,18 @@ namespace Modules.Timesheet.Api
         public async Task<ActionResult<MonthStatusDto>> GetStatus([FromQuery] int year, [FromQuery] int month)
         {
             var result = await _query.Send(new GetMonthClosingStatusQuery { Year = year, Month = month });
+            return Ok(result);
+        }
+
+        /// <summary>
+        /// <see cref="GetStatus"/> for several months in one call (each month once, in the order asked):
+        /// <c>?months=2025-6,2025-7</c>, at most <see cref="GetListMonthClosingStatusQuery.MaxMonths"/>.
+        /// </summary>
+        [HttpGet("statuses")]
+        [HasPermission(TimesheetAuthorizationCatalog.ClosingView)]
+        public async Task<ActionResult<List<MonthStatusDto>>> GetStatuses([FromQuery] string? months)
+        {
+            var result = await _query.Send(new GetListMonthClosingStatusQuery { Months = months });
             return Ok(result);
         }
 

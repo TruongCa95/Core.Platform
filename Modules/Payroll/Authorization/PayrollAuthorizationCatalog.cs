@@ -14,8 +14,11 @@ public sealed class PayrollAuthorizationCatalog : ModuleCatalog
     [Permission("View teachers' monthly KPI.")]
     public const string KpiView = ModuleCode + Separator + "KPI_VIEW";
 
-    [Permission("Set or delete a teacher's monthly KPI.", IsHighRisk = true)]
+    [Permission("Request a change of a class's monthly KPI, with a reason; it takes effect once approved.", IsHighRisk = true)]
     public const string KpiManage = ModuleCode + Separator + "KPI_MANAGE";
+
+    [Permission("Approve or reject requested changes of a class's monthly KPI (not one's own).", IsHighRisk = true)]
+    public const string KpiApprove = ModuleCode + Separator + "KPI_APPROVE";
 
     [Permission("View KPI criteria and scales.")]
     public const string KpiConfigView = ModuleCode + Separator + "KPI_CONFIG_VIEW";

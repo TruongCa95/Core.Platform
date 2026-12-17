@@ -18,6 +18,16 @@ namespace Infrastructure
         /// </summary>
         public static IServiceCollection AddInfrastructure(this IServiceCollection services, string? connectionString)
         {
+            // The connection string (with its password) is never in appsettings: user-secrets locally, the environment
+            // (ConnectionStrings__CorePlatformConnectionString) elsewhere.
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                throw new InvalidOperationException(
+                    "ConnectionStrings:CorePlatformConnectionString is not set. Locally: dotnet user-secrets set " +
+                    "\"ConnectionStrings:CorePlatformConnectionString\" \"...\" --project Core.Platform. Elsewhere: the " +
+                    "environment variable ConnectionStrings__CorePlatformConnectionString from the secret store.");
+            }
+
             services.AddDbContext<MySqlDBContext>(options =>
                 options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 

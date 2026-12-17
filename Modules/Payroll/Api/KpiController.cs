@@ -3,12 +3,16 @@ using BuildingBlocks.Security;
 using Infrastructure.Command;
 using Infrastructure.Query;
 using Microsoft.AspNetCore.Mvc;
+using Domain.Enums;
+using Modules.Payroll.Application.Commands.ApproveKpiChange;
 using Modules.Payroll.Application.Commands.DeleteKPICriteria;
 using Modules.Payroll.Application.Commands.DeleteKPIScale;
-using Modules.Payroll.Application.Commands.DeleteTeacherClassMonthlyKPI;
+using Modules.Payroll.Application.Commands.RejectKpiChange;
+using Modules.Payroll.Application.Commands.RequestKpiChange;
 using Modules.Payroll.Application.Commands.UpsertKPICriteria;
 using Modules.Payroll.Application.Commands.UpsertKPIScale;
-using Modules.Payroll.Application.Commands.UpsertTeacherClassMonthlyKPI;
+using Modules.Payroll.Application.Queries.GetKpiMonthInfo;
+using Modules.Payroll.Application.Queries.GetListKpiChangeRequest;
 using Modules.Payroll.Application.Queries.GetListKPICriteria;
 using Modules.Payroll.Application.Queries.GetListKPIScale;
 using Modules.Payroll.Application.Queries.GetListTeacherClassMonthlyKPI;
@@ -46,21 +50,45 @@ namespace Modules.Payroll.Api
             return Ok(result ?? new List<TeacherClassMonthlyKPIDTO>());
         }
 
-        [HttpPost]
-        [HasPermission(PayrollAuthorizationCatalog.KpiManage)]
-        public async Task<IActionResult> UpsertMonthlyKPI([FromBody] UpsertTeacherClassMonthlyKPICommand command)
+        // A KPI is never set directly: a change is requested with a reason and applied when approved.
+        [HttpGet("Requests")]
+        [HasPermission(PayrollAuthorizationCatalog.KpiView)]
+        public async Task<ActionResult<List<KpiChangeRequestDTO>>> GetKpiChangeRequests(
+            [FromQuery] int year, [FromQuery] int month, [FromQuery] KpiChangeRequestStatus? status)
         {
-            // A class that is not active is refused by the handler (400 with the reason).
+            var result = await _query.Send(new GetListKpiChangeRequestQuery { Year = year, Month = month, Status = status });
+            return Ok(result);
+        }
+
+        [HttpGet("Month")]
+        [HasPermission(PayrollAuthorizationCatalog.KpiView)]
+        public async Task<ActionResult<KpiMonthInfoDTO>> GetKpiMonthInfo([FromQuery] int year, [FromQuery] int month)
+        {
+            return Ok(await _query.Send(new GetKpiMonthInfoQuery { Year = year, Month = month }));
+        }
+
+        [HttpPost("Requests")]
+        [HasPermission(PayrollAuthorizationCatalog.KpiManage)]
+        public async Task<IActionResult> RequestKpiChange([FromBody] RequestKpiChangeCommand command)
+        {
             var id = await _command.Send(command);
             return Ok(id);
         }
 
-        [HttpDelete("{id}")]
-        [HasPermission(PayrollAuthorizationCatalog.KpiManage)]
-        public async Task<IActionResult> DeleteMonthlyKPI([FromRoute] Guid id)
+        [HttpPost("Requests/{id}/Approve")]
+        [HasPermission(PayrollAuthorizationCatalog.KpiApprove)]
+        public async Task<IActionResult> ApproveKpiChange([FromRoute] Guid id, [FromBody] KpiReviewBody? body)
         {
-            var result = await _command.Send(new DeleteTeacherClassMonthlyKPICommand { Id = id });
-            return result ? Ok(true) : NotFound();
+            await _command.Send(new ApproveKpiChangeCommand { Id = id, Note = body?.Note ?? string.Empty });
+            return Ok(true);
+        }
+
+        [HttpPost("Requests/{id}/Reject")]
+        [HasPermission(PayrollAuthorizationCatalog.KpiApprove)]
+        public async Task<IActionResult> RejectKpiChange([FromRoute] Guid id, [FromBody] KpiReviewBody body)
+        {
+            await _command.Send(new RejectKpiChangeCommand { Id = id, Note = body.Note });
+            return Ok(true);
         }
 
         // KPI criteria

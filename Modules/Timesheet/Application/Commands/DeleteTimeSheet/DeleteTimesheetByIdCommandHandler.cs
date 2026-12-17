@@ -24,11 +24,14 @@ namespace Modules.Timesheet.Application.Commands.DeleteTimesheet
                 return false;
             }
 
-            await _lockGuard.EnsureCanEditAsync(new[] { timesheet.Date }, cancellationToken);
-
             // Hard-delete the record and its related rows so nothing is left dangling.
             var relationships = await _unitOfWork.ClassRoomTimeSheets
                 .GetListByConditionAsync(x => x.TimeSheetId == request.Id);
+
+            // Only the owner of every session (or someone who may change everyone's), in a month still open for the owner.
+            await _lockGuard.EnsureCanChangeAsync(relationships.Any()
+                ? relationships.Select(l => new TimesheetSessionRef(timesheet.Date, l.ClassRoomId ?? Guid.Empty, l.TeacherId)).ToList()
+                : new[] { new TimesheetSessionRef(timesheet.Date, Guid.Empty, null) }, cancellationToken);
             if (relationships.Any())
             {
                 await _unitOfWork.ClassRoomTimeSheets.DeleteByIdsAsync(relationships.Select(x => x.Id));

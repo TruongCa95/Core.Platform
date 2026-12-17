@@ -27,6 +27,7 @@ Hiện có:
 |---|---|
 | `deploy/20261215030626_AddPayrollTax.sql` | Bảng thuế: loại hợp đồng, quy tắc thuế, hồ sơ thuế giáo viên |
 | `deploy/20261215070938_AddPayrollPaymentsAndRevenue.sql` | Bảng duyệt/chi lương và doanh thu |
+| `deploy/20261217023900_AddSessionCompletionAndKpiChangeRequests.sql` | Cột xác nhận "Đã dạy xong" của buổi dạy (các buổi đã qua ngày được đánh dấu đã dạy) và bảng yêu cầu thay đổi KPI |
 | `maintenance/add_query_indexes.sql` | Index cho các truy vấn nóng (khai báo `HasIndex` trong `MySqlDBContext`). Chạy tay vì lúc viết, snapshot EF còn lệch schema thật |
 | `maintenance/freeze_classroom_level_for_past_sessions.sql` | Khôi phục cấp độ (giá) của các buổi đã dạy trước khi lớp đổi cấp |
 | `maintenance/set_classroomtimesheets_teacher.sql` | Gán giáo viên dạy cho các buổi đã qua (`ClassRoomTimeSheets.TeacherId`) |

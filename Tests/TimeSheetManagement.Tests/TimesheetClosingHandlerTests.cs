@@ -5,6 +5,7 @@ using Domain.Entities.TimeSheet;
 using Domain.Enums;
 using Modules.Timesheet.Application.Commands.ReopenTimesheetMonth;
 using Modules.Timesheet.Application.Commands.SubmitTimesheetMonth;
+using Modules.Timesheet.Application.Queries.GetListMonthClosingStatus;
 using Modules.Timesheet.Application.Queries.GetMonthClosingStatus;
 using Modules.Timesheet.Application.Validators;
 using Modules.Payroll.Application.Services;
@@ -70,6 +71,58 @@ namespace TimeSheetManagement.Tests
             var result = new SubmitTimesheetMonthCommandValidator().Validate(new SubmitTimesheetMonthCommand { Year = Year, Month = 13 });
             Assert.False(result.IsValid);
             Assert.Equal("Tháng hoặc năm không hợp lệ.", Assert.Single(result.Errors).ErrorMessage);
+        }
+
+        private Task<List<Modules.Timesheet.Contracts.MonthStatusDto>> Statuses(string months) =>
+            new GetListMonthClosingStatusQueryHandler(_uow, _user, _grants).Handle(new GetListMonthClosingStatusQuery { Months = months }, default);
+
+        [Fact]
+        public async Task SeveralMonthsAtOnceGiveTheSameAnswerAsOneMonthAtATime()
+        {
+            // Nov 2026: closing date set and already submitted. Dec 2026: closing date passed. Jan 2027: nothing set.
+            SetClosingDate(DateTime.UtcNow.AddDays(5));
+            _uow.TimesheetSubmissions.As().Items.Add(new TimesheetSubmission { TeacherId = Teacher, Year = Year, Month = Month, Status = TimesheetSubmissionStatus.Submitted });
+            _uow.Periods.Items.Add(new TimesheetPeriod { Year = 2026, Month = 12, LockAt = DateTime.UtcNow.AddDays(-1) });
+            // Another teacher's submission must not count as the caller's.
+            _uow.TimesheetSubmissions.As().Items.Add(new TimesheetSubmission { TeacherId = Guid.NewGuid(), Year = 2026, Month = 12, Status = TimesheetSubmissionStatus.Finalized });
+
+            var batch = await Statuses("2027-1, 2026-11,2026-12,2026-11");
+
+            Assert.Equal(new[] { (2027, 1), (2026, 11), (2026, 12) }, batch.Select(s => (s.Year, s.Month)));
+            foreach (var status in batch)
+            {
+                var single = await new GetMonthClosingStatusQueryHandler(_uow, _user, _grants)
+                    .Handle(new GetMonthClosingStatusQuery { Year = status.Year, Month = status.Month }, default);
+                Assert.Equal(single, status);
+            }
+            Assert.Equal("Submitted", batch[1].MyStatus);
+            Assert.True(batch[2].IsLocked);
+            Assert.Null(batch[2].MyStatus);
+            Assert.False(batch[0].IsLocked);
+            Assert.Null(batch[0].LockAt);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("2026-13")]
+        [InlineData("2026")]
+        [InlineData("2026-11,abc")]
+        [InlineData("1999-1")]
+        public void AMalformedMonthListIsRejected(string? months)
+        {
+            var result = new GetListMonthClosingStatusQueryValidator().Validate(new GetListMonthClosingStatusQuery { Months = months });
+            Assert.False(result.IsValid);
+        }
+
+        [Fact]
+        public void AtMostTenYearsOfMonthsAreAskedAtOnce()
+        {
+            var months = Enumerable.Range(0, GetListMonthClosingStatusQuery.MaxMonths + 1).Select(i => $"{2000 + i / 12}-{i % 12 + 1}");
+            var tooMany = new GetListMonthClosingStatusQueryValidator().Validate(new GetListMonthClosingStatusQuery { Months = string.Join(',', months) });
+            Assert.False(tooMany.IsValid);
+            var enough = new GetListMonthClosingStatusQueryValidator().Validate(new GetListMonthClosingStatusQuery { Months = string.Join(',', months.Skip(1)) });
+            Assert.True(enough.IsValid);
         }
 
         private sealed class TeacherUser : ICurrentUserService

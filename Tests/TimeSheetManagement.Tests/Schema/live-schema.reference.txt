@@ -51,6 +51,30 @@ classroomtimesheets | TeacherId | char(36) | YES | <null> |  | utf8mb4_0900_ai_c
 classroomtimesheets | TimeSheetId | char(36) | YES | <null> |  | ascii_general_ci
 classroomtimesheets | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 classroomtimesheets | UpdatedDate | datetime(6) | NO | <null> |  | 
+kpichangerequests | ClassroomId | char(36) | NO | <null> |  | ascii_general_ci
+kpichangerequests | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+kpichangerequests | CreatedDate | datetime(6) | NO | <null> |  | 
+kpichangerequests | CurrentKPI | int | YES | <null> |  | 
+kpichangerequests | IX_KpiChangeRequests_ClassroomId_Year_Month | 1 | ClassroomId,Year,Month
+kpichangerequests | IX_KpiChangeRequests_Year_Month_Status | 1 | Year,Month,Status
+kpichangerequests | Id | char(36) | NO | <null> |  | ascii_general_ci
+kpichangerequests | IsActive | tinyint(1) | NO | <null> |  | 
+kpichangerequests | Month | int | NO | <null> |  | 
+kpichangerequests | Note | varchar(500) | NO | <null> |  | utf8mb4_0900_ai_ci
+kpichangerequests | PRIMARY | 0 | Id
+kpichangerequests | Reason | varchar(500) | NO | <null> |  | utf8mb4_0900_ai_ci
+kpichangerequests | RequestedAt | datetime(6) | NO | <null> |  | 
+kpichangerequests | RequestedBy | varchar(256) | NO | <null> |  | utf8mb4_0900_ai_ci
+kpichangerequests | RequestedById | char(36) | YES | <null> |  | ascii_general_ci
+kpichangerequests | RequestedKPI | int | NO | <null> |  | 
+kpichangerequests | ReviewNote | varchar(500) | NO | <null> |  | utf8mb4_0900_ai_ci
+kpichangerequests | ReviewedAt | datetime(6) | YES | <null> |  | 
+kpichangerequests | ReviewedBy | varchar(256) | NO | <null> |  | utf8mb4_0900_ai_ci
+kpichangerequests | ReviewedById | char(36) | YES | <null> |  | ascii_general_ci
+kpichangerequests | Status | int | NO | <null> |  | 
+kpichangerequests | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+kpichangerequests | UpdatedDate | datetime(6) | NO | <null> |  | 
+kpichangerequests | Year | int | NO | <null> |  | 
 kpicriterias | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 kpicriterias | CreatedDate | datetime(6) | NO | <null> |  | 
 kpicriterias | Criteria | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
@@ -162,6 +186,8 @@ timesheetreviews | StudentId | char(36) | YES | <null> |  | utf8mb4_0900_ai_ci
 timesheetreviews | TimesheetId | char(36) | YES | <null> |  | utf8mb4_0900_ai_ci
 timesheetreviews | UpdatedBy | varchar(255) | NO |  |  | utf8mb4_0900_ai_ci
 timesheetreviews | UpdatedDate | datetime | NO | CURRENT_TIMESTAMP | DEFAULT_GENERATED on update CURRENT_TIMESTAMP | 
+timesheets | CompletedAt | datetime(6) | YES | <null> |  | 
+timesheets | CompletedBy | varchar(256) | NO |  |  | utf8mb4_0900_ai_ci
 timesheets | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 timesheets | CreatedDate | datetime(6) | NO | <null> |  | 
 timesheets | Date | datetime(6) | NO | <null> |  | 

@@ -9,8 +9,17 @@ namespace Modules.Payroll.Contracts
     /// </summary>
     public interface IPayrollTimesheetSource
     {
-        /// <summary>Sessions dated in [<paramref name="fromDate"/>, <paramref name="toDate"/>), optionally of one teacher.</summary>
+        /// <summary>
+        /// Paid sessions dated in [<paramref name="fromDate"/>, <paramref name="toDate"/>), optionally of one teacher:
+        /// only those the teacher confirmed as taught ("đã dạy xong").
+        /// </summary>
         Task<IReadOnlyList<PayrollSession>> GetSessionsAsync(DateTime fromDate, DateTime toDate, Guid? teacherId = null, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Who taught each session dated in [<paramref name="fromDate"/>, <paramref name="toDate"/>), confirmed or not
+        /// (one row per class and teacher). For "which classes did this teacher teach", not for pay.
+        /// </summary>
+        Task<IReadOnlyList<SessionTeacher>> GetSessionTeachersAsync(DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default);
 
         /// <summary>Each teacher's Chốt công status of the month (teachers without one are absent).</summary>
         Task<IReadOnlyDictionary<Guid, TimesheetSubmissionStatus>> GetClosingStatusesAsync(int year, int month, CancellationToken cancellationToken = default);

@@ -40,6 +40,7 @@ public class ModuleBoundaryTests
         ["TeacherTaxProfiles"] = "Payroll",
         ["PayrollPayments"] = "Payroll",
         ["RevenueEntries"] = "Payroll",
+        ["KpiChangeRequests"] = "Payroll",      // KPI changes waiting for approval
 
         ["Notifications"] = "Notification",
         ["Announcements"] = "Notification",

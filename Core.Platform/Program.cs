@@ -177,7 +177,6 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.UseMiddleware<ApiKeyMiddleware>();
 
 app.UseAuthentication();
 app.UseMiddleware<TenantMiddleware>();
