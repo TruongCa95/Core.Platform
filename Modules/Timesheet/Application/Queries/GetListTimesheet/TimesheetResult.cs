@@ -1,4 +1,5 @@
-﻿using Modules.Timesheet.Contracts;
+﻿using Modules.Payroll.Contracts;
+using Modules.Timesheet.Contracts;
 
 namespace Modules.Timesheet.Application.Queries.GetListTimesheet
 {
@@ -19,5 +20,11 @@ namespace Modules.Timesheet.Application.Queries.GetListTimesheet
         public string TaxLabel { get; set; } = string.Empty;
 
         public decimal NetTotal { get; set; }
+
+        /// <summary>
+        /// The month's approved or paid pay of the teachers shown (one per teacher), with bonuses, penalties and corrections
+        /// and their reasons; empty while nobody's pay is approved.
+        /// </summary>
+        public List<PayrollPaymentSummary> Payments { get; set; } = new();
     }
 }

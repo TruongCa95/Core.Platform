@@ -2,7 +2,7 @@ using MediatR;
 
 namespace Modules.Timesheet.Application.Commands.UpdateTimeSheetSchedule
 {
-    public class UpdateTimeSheetScheduleCommand : IRequest<bool>
+    public class UpdateTimeSheetScheduleCommand : IRequest<bool>, BuildingBlocks.Identity.IReferencesUsers
     {
         public Guid Id { get; set; }
         public Guid ClassroomId { get; set; }
@@ -12,5 +12,7 @@ namespace Modules.Timesheet.Application.Commands.UpdateTimeSheetSchedule
         public string EndTime { get; set; } = "19:30";
         public string? RoomName { get; set; }
         public string? Note { get; set; }
+
+        public IEnumerable<Guid?> ReferencedUserIds() => new Guid?[] { TeacherId };
     }
 }

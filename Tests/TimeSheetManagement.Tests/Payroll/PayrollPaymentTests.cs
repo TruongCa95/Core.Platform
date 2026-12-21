@@ -71,13 +71,23 @@ public class PayrollPaymentTests
         _uow.ClassRoomTimeSheets.As().Items.Add(new ClassRoomTimeSheet { ClassRoomId = cls.Id, TimeSheetId = ts.Id, NumberOfStudent = students, TeacherId = substitute });
     }
 
-    private Task<PayrollActionResultDTO> Approve(params Guid[] teachers) =>
-        new ApprovePayrollCommandHandler(_uow, _calculator, _currentUser, _directory, _notifications, Sessions)
-            .Handle(new ApprovePayrollCommand { Year = Year, Month = Month, TeacherIds = teachers.ToList() }, default);
+    private Task<PayrollActionResultDTO> Approve(params Guid[] teachers) => ApproveWith(teachers, Array.Empty<PayrollAdjustmentInput>());
 
-    private Task<PayrollActionResultDTO> MarkPaid(params Guid[] teachers) =>
-        new MarkPayrollPaidCommandHandler(_uow, _currentUser, _directory, _notifications)
-            .Handle(new MarkPayrollPaidCommand { Year = Year, Month = Month, TeacherIds = teachers.ToList(), PaidOn = new DateTime(2026, 12, 5) }, default);
+    private Task<PayrollActionResultDTO> ApproveWith(Guid[] teachers, params PayrollAdjustmentInput[] adjustments) =>
+        new ApprovePayrollCommandHandler(_uow, _calculator, _currentUser, _directory, _notifications, Sessions, new TaxService(_uow))
+            .Handle(new ApprovePayrollCommand { Year = Year, Month = Month, TeacherIds = teachers.ToList(), Adjustments = adjustments.ToList() }, default);
+
+    private Task<PayrollActionResultDTO> MarkPaid(params Guid[] teachers) => MarkPaidWith(teachers, Array.Empty<PayrollAdjustmentInput>());
+
+    private Task<PayrollActionResultDTO> MarkPaidWith(Guid[] teachers, params PayrollAdjustmentInput[] adjustments) =>
+        new MarkPayrollPaidCommandHandler(_uow, _currentUser, _directory, _notifications, new TaxService(_uow))
+            .Handle(new MarkPayrollPaidCommand
+            {
+                Year = Year, Month = Month, TeacherIds = teachers.ToList(), PaidOn = new DateTime(2026, 12, 5), Adjustments = adjustments.ToList(),
+            }, default);
+
+    private static PayrollAdjustmentInput Adjust(Guid teacher, PayrollAdjustmentKind kind, decimal amount, PayrollAdjustmentTarget target, string reason = "Lý do") =>
+        new() { TeacherId = teacher, Kind = kind, Amount = amount, Target = target, Reason = reason };
 
     private Task<PayrollReportDTO> Report() =>
         new GetPayrollReportQueryHandler(_uow, _calculator, _directory, _currentUser, Sessions).Handle(new GetPayrollReportQuery { Year = Year, Month = Month }, default);
@@ -193,6 +203,107 @@ public class PayrollPaymentTests
         Assert.Equal((1_000_000m, 560_000m), (classA.Revenue, classA.PayrollCost));
         Assert.Equal(200_000m, november.Classes.Single(c => c.ClassroomId == null).Revenue);
         Assert.Equal(12, report.Months.Count);
+    }
+
+    [Fact]
+    public async Task ABonusIntoNetIsAddedAfterTax()
+    {
+        await ApproveWith(new[] { _t1 }, Adjust(_t1, PayrollAdjustmentKind.Bonus, 500_000, PayrollAdjustmentTarget.Net, "Thưởng nóng"));
+
+        // 415,000 gross and 8,300 tax stay; the bonus goes straight into the take-home pay.
+        Assert.Equal((415_000m, 8_300m, 906_700m), (PaymentOf(_t1).Gross, PaymentOf(_t1).Tax, PaymentOf(_t1).Net));
+        var row = (await Report()).Rows.Single(r => r.TeacherId == _t1);
+        Assert.Equal(906_700m, row.Net);
+        // The bonus is not a timesheet change: no "live figure differs" warning.
+        Assert.Null(row.LiveNet);
+        var adjustment = Assert.Single(row.Payment!.Adjustments);
+        Assert.Equal((PayrollAdjustmentStage.Approval, 500_000m, "Thưởng nóng"), (adjustment.Stage, adjustment.SignedAmount, adjustment.Reason));
+    }
+
+    [Fact]
+    public async Task APenaltyIntoGrossIsTaxedAgain()
+    {
+        await ApproveWith(new[] { _t1 }, Adjust(_t1, PayrollAdjustmentKind.Penalty, 15_000, PayrollAdjustmentTarget.Gross));
+
+        // 415,000 − 15,000 = 400,000 gross; 2% tax on it = 8,000; net 392,000.
+        Assert.Equal((400_000m, 8_000m, 392_000m), (PaymentOf(_t1).Gross, PaymentOf(_t1).Tax, PaymentOf(_t1).Net));
+        Assert.Equal((415_000m, 8_300m), (PaymentOf(_t1).BaseGross, PaymentOf(_t1).BaseTax));
+    }
+
+    [Fact]
+    public async Task AdjustmentsThatLeaveNothingToPayAreRefused()
+    {
+        var result = await ApproveWith(new[] { _t1 }, Adjust(_t1, PayrollAdjustmentKind.Penalty, 1_000_000, PayrollAdjustmentTarget.Net));
+
+        Assert.Equal((0, "Thực nhận sau điều chỉnh không được âm."), (result.Done, Assert.Single(result.Skipped).Reason));
+        Assert.Empty(_uow.PayrollAdjustments.As().Items);
+    }
+
+    [Fact]
+    public async Task ACorrectionWhenPayingChangesWhatIsPaidNotWhatWasApproved()
+    {
+        await ApproveWith(new[] { _t1 }, Adjust(_t1, PayrollAdjustmentKind.Bonus, 100_000, PayrollAdjustmentTarget.Net));
+        // Last month was underpaid by 50,000 (taxed, into gross); and 20,000 was paid twice (into net).
+        await MarkPaidWith(new[] { _t1 },
+            Adjust(_t1, PayrollAdjustmentKind.AddBack, 50_000, PayrollAdjustmentTarget.Gross, "Bù tháng 10"),
+            Adjust(_t1, PayrollAdjustmentKind.Deduction, 20_000, PayrollAdjustmentTarget.Net, "Trừ khoản trả trùng"));
+
+        var payment = PaymentOf(_t1);
+        // Approved: 415,000 − 8,300 + 100,000 = 506,700. Paid: gross 465,000, tax 9,300, + 100,000 − 20,000 = 535,700.
+        Assert.Equal((415_000m, 506_700m), (payment.Gross, payment.Net));
+        Assert.Equal((465_000m, 9_300m, 535_700m), (payment.PaidGross, payment.PaidTax, payment.PaidNet));
+        Assert.Equal(535_700m, (await Report()).Rows.Single(r => r.TeacherId == _t1).Net);
+
+        // Undoing "paid" drops the corrections and keeps the approval's bonus.
+        await new UndoPayrollPaidCommandHandler(_uow, _currentUser).Handle(new UndoPayrollPaidCommand { Year = Year, Month = Month, TeacherId = _t1 }, default);
+        Assert.Null(PaymentOf(_t1).PaidNet);
+        Assert.Equal(PayrollAdjustmentStage.Approval, Assert.Single(_uow.PayrollAdjustments.As().Items).Stage);
+    }
+
+    [Fact]
+    public async Task WithdrawingTheApprovalRemovesItsAdjustments()
+    {
+        await ApproveWith(new[] { _t1 }, Adjust(_t1, PayrollAdjustmentKind.Bonus, 100_000, PayrollAdjustmentTarget.Net));
+
+        await new RevokePayrollApprovalCommandHandler(_uow).Handle(new RevokePayrollApprovalCommand { Year = Year, Month = Month, TeacherId = _t1 }, default);
+
+        Assert.Empty(_uow.PayrollAdjustments.As().Items);
+    }
+
+    [Fact]
+    public async Task AdjustmentsAreACostOfTheMonthWithoutAClass()
+    {
+        await ApproveWith(new[] { _t1 }, Adjust(_t1, PayrollAdjustmentKind.Bonus, 100_000, PayrollAdjustmentTarget.Net));
+
+        var report = await new GetRevenueReportQueryHandler(_uow, _calculator, new ClassroomQueries(_uow)).Handle(new GetRevenueReportQuery { Year = Year }, default);
+        var november = report.Months.Single(m => m.Month == Month);
+
+        Assert.Equal(515_000m, november.PayrollApproved);
+        Assert.Equal(100_000m, november.Classes.Single(c => c.ClassroomId == null).PayrollCost);
+    }
+
+    [Theory]
+    [InlineData(0, "Lý do", "Số tiền điều chỉnh phải lớn hơn 0.")]
+    [InlineData(10_000, " ", "Vui lòng nhập lý do của khoản điều chỉnh.")]
+    public void AnAdjustmentNeedsAnAmountAndAReason(decimal amount, string reason, string error)
+    {
+        var result = new ApprovePayrollCommandValidator().Validate(new ApprovePayrollCommand
+        {
+            Year = Year, Month = Month, TeacherIds = new() { _t1 },
+            Adjustments = new() { Adjust(_t1, PayrollAdjustmentKind.Bonus, amount, PayrollAdjustmentTarget.Net, reason) },
+        });
+        Assert.Contains(result.Errors, e => e.ErrorMessage == error);
+    }
+
+    [Fact]
+    public void AnAdjustmentMustBeForAChosenTeacher()
+    {
+        var result = new MarkPayrollPaidCommandValidator().Validate(new MarkPayrollPaidCommand
+        {
+            Year = Year, Month = Month, TeacherIds = new() { _t1 },
+            Adjustments = new() { Adjust(_t2, PayrollAdjustmentKind.AddBack, 10_000, PayrollAdjustmentTarget.Net) },
+        });
+        Assert.Contains(result.Errors, e => e.ErrorMessage == "Khoản điều chỉnh phải thuộc một giáo viên đang được chọn.");
     }
 
     [Fact]

@@ -26,6 +26,7 @@ namespace Core.Platform
                 );
                 cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
                 cfg.AddOpenBehavior(typeof(UserContextPipelineBehavior<,>));
+                cfg.AddOpenBehavior(typeof(UserReferenceBehavior<,>));
             });
             return services;
         }

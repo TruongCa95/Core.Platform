@@ -9,7 +9,6 @@ namespace Domain.Entities.TimeSheet
     /// </summary>
     public class Announcement : BaseEntity
     {
-        public string TenantId { get; set; } = string.Empty;
 
         public string Title { get; set; } = string.Empty;
 

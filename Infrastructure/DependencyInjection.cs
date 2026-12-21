@@ -1,6 +1,7 @@
 using Domain.Entities.TimeSheet;
 using Domain.Repositories;
 using BuildingBlocks.Identity;
+using BuildingBlocks.Models;
 using BuildingBlocks.Notifications;
 using Infrastructure.Database;
 using Infrastructure.Email;
@@ -30,6 +31,7 @@ namespace Infrastructure
 
             services.AddDbContext<MySqlDBContext>(options =>
                 options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+            services.AddScoped<ITenantInitializer, TenantInitializer>();
 
             services.AddScoped<IRepository<TimeSheet>, Repository<TimeSheet>>();
             services.AddScoped<IRepository<Students>, Repository<Students>>();

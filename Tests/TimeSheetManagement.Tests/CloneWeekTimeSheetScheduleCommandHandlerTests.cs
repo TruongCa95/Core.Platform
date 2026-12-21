@@ -297,6 +297,7 @@ namespace TimeSheetManagement.Tests
             public IRepository<Domain.Entities.Payroll.PayrollPayment> PayrollPayments { get; } = new InMemoryRepository<Domain.Entities.Payroll.PayrollPayment>();
             public IRepository<Domain.Entities.Payroll.RevenueEntry> RevenueEntries { get; } = new InMemoryRepository<Domain.Entities.Payroll.RevenueEntry>();
             public IRepository<Domain.Entities.Payroll.KpiChangeRequest> KpiChangeRequests { get; } = new InMemoryRepository<Domain.Entities.Payroll.KpiChangeRequest>();
+            public IRepository<Domain.Entities.Payroll.PayrollAdjustment> PayrollAdjustments { get; } = new InMemoryRepository<Domain.Entities.Payroll.PayrollAdjustment>();
 
             public Task<int> CompleteAsync()
             {

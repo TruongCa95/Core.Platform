@@ -3,7 +3,7 @@ using MediatR;
 
 namespace Modules.Classroom.Application.Commands.CreateClassroom
 {
-    public class CreateClassroomCommand : IRequest<Guid>
+    public class CreateClassroomCommand : IRequest<Guid>, BuildingBlocks.Identity.IReferencesUsers
     {
 
         public string ClassCode { get; set; } = string.Empty;
@@ -21,5 +21,7 @@ namespace Modules.Classroom.Application.Commands.CreateClassroom
         public decimal Allowance { get; set; } = 0;
 
         public Guid? TeacherId { get; set; }
+
+        public IEnumerable<Guid?> ReferencedUserIds() => new[] { TeacherId };
     }
 }

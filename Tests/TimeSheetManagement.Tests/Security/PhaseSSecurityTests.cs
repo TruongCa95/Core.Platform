@@ -112,10 +112,13 @@ public sealed class PhaseSSecurityTests : IClassFixture<SecuredApiFactory>
         Assert.Equal(HttpStatusCode.Forbidden, closing.StatusCode);
     }
 
-    [Fact]
-    public void ApiRefusesToStartWithoutTenantAllowListOutsideDevelopment()
+    [Theory]
+    [InlineData("Production")]
+    // Development too: an unconfigured local API must not serve every tenant the data of one.
+    [InlineData("Development")]
+    public void ApiRefusesToStartWithoutTenantAllowList(string environment)
     {
-        using var factory = new SecuredApiFactory("Production", Array.Empty<string>());
+        using var factory = new SecuredApiFactory(environment, Array.Empty<string>());
         var error = Assert.ThrowsAny<Exception>(() => factory.CreateClient());
         Assert.Contains("InterimAllowedTenantIds", Flatten(error));
     }

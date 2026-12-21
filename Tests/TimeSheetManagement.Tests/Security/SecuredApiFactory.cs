@@ -77,6 +77,9 @@ public class SecuredApiFactory : WebApplicationFactory<Program>
         {
             builder.UseSetting($"Security:InterimAllowedTenantIds:{i}", _allowedTenants[i]);
         }
+        // An empty list stays empty even on a machine whose user-secrets (Development) name a tenant: a blank first
+        // entry overrides it, and blank entries do not count.
+        if (_allowedTenants.Length == 0) builder.UseSetting("Security:InterimAllowedTenantIds:0", "");
 
         builder.ConfigureLogging(logging => logging.AddProvider(new CapturingLoggerProvider(LogMessages)));
 

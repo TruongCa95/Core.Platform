@@ -23,6 +23,9 @@ namespace Modules.Payroll.Application.Commands.RevokePayrollApproval
                 throw new ArgumentException("Lương tháng này đã được thanh toán. Hãy hủy đánh dấu \"Đã thanh toán\" trước khi hủy duyệt.");
 
             // No row means "waiting for approval", so withdrawing removes it.
+            // Its bonuses and penalties go with it: approving again starts from the timesheets.
+            var adjustments = await _unitOfWork.PayrollAdjustments.GetListByConditionAsync(a => a.PaymentId == payment.Id);
+            if (adjustments.Count > 0) await _unitOfWork.PayrollAdjustments.DeleteByIdsAsync(adjustments.Select(a => a.Id));
             await _unitOfWork.PayrollPayments.DeleteAsync(payment.Id);
             await _unitOfWork.CompleteAsync();
             return true;

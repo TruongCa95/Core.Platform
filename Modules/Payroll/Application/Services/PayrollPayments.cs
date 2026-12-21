@@ -27,8 +27,14 @@ namespace Modules.Payroll.Application.Services
         public static bool IsReadyForApproval(TimesheetSubmissionStatus? status) =>
             status is TimesheetSubmissionStatus.Submitted or TimesheetSubmissionStatus.Finalized;
 
-        public static PayrollPaymentInfoDTO ToInfo(PayrollPayment p) => new(
-            p.Status.ToString(), p.ApprovedBy, p.ApprovedAt.AsUtc(), p.ApprovalNote, p.PaidBy, p.PaidAt.AsUtc(), p.PaidOn, p.PaymentNote);
+        public static PayrollPaymentInfoDTO ToInfo(PayrollPayment p, IEnumerable<PayrollAdjustment> adjustments) => new(
+            p.Status.ToString(), p.ApprovedBy, p.ApprovedAt.AsUtc(), p.ApprovalNote, p.PaidBy, p.PaidAt.AsUtc(), p.PaidOn, p.PaymentNote,
+            p.Gross, p.Tax, p.Net, p.PaidGross, p.PaidTax, p.PaidNet,
+            adjustments.OrderBy(a => a.Stage).ThenBy(a => a.CreatedDate).Select(PayrollAdjustments.ToDto).ToList());
+
+        /// <summary>The amounts that count for a payment: what was paid once paid, else what was approved.</summary>
+        public static (decimal Gross, decimal Tax, decimal Net) Final(PayrollPayment p) =>
+            p.PaidNet is decimal net ? (p.PaidGross ?? p.Gross, p.PaidTax ?? p.Tax, net) : (p.Gross, p.Tax, p.Net);
 
 
     }

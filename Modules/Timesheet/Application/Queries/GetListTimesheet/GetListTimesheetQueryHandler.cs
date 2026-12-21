@@ -15,9 +15,12 @@ namespace Modules.Timesheet.Application.Queries.GetListTimesheet
         private readonly IPayrollRates _rates;
         private readonly ITaxService _taxService;
         private readonly IClassroomQueries _classrooms;
+        private readonly IPayrollPaymentQueries _payments;
 
-        public GetListTimesheetQueryHandler(IUnitOfWork unitOfWork, IPayrollRates rates, ITaxService taxService, IClassroomQueries classrooms)
+        public GetListTimesheetQueryHandler(
+            IUnitOfWork unitOfWork, IPayrollRates rates, ITaxService taxService, IClassroomQueries classrooms, IPayrollPaymentQueries payments)
         {
+            _payments = payments;
             _unitOfWork = unitOfWork;
             _rates = rates;
             _taxService = taxService;
@@ -225,6 +228,13 @@ namespace Modules.Timesheet.Application.Queries.GetListTimesheet
             var taxPlans = await _taxService.ResolveAsync(
                 resultList.Select(e => (e.TeacherId, e.Date.Year, e.Date.Month)), cancellationToken);
 
+            // Approved / paid pay of these teachers and months, with its adjustments, for the month cards.
+            var summaries = (await _payments.GetSummariesAsync(
+                    resultList.Select(e => e.TeacherId).OfType<Guid>().Distinct().ToList(),
+                    resultList.Select(e => (e.Date.Year, e.Date.Month)).Distinct().ToList(),
+                    cancellationToken))
+                .ToLookup(s => (s.Year, s.Month));
+
             var groupedResult = resultList
                 .GroupBy(ts => new
                 {
@@ -276,7 +286,10 @@ namespace Modules.Timesheet.Application.Queries.GetListTimesheet
                         GrossTotal = grossTotal,
                         TaxforCharity = taxTotal,
                         TaxLabel = labels.Count == 1 ? labels[0] : "Nhiều cách tính (theo từng giáo viên)",
-                        NetTotal = grossTotal - taxTotal
+                        NetTotal = grossTotal - taxTotal,
+                        Payments = summaries[(year, monthInt)]
+                            .Where(s => g.Any(e => e.TeacherId == s.TeacherId))
+                            .ToList(),
                     };
                 })
                 .ToList();

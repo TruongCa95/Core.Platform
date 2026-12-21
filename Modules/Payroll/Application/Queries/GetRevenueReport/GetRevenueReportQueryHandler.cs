@@ -36,11 +36,17 @@ namespace Modules.Payroll.Application.Queries.GetRevenueReport
             var costLines = payments
                 .Select(p => (p.Month, Approved: true, Lines: ReadLines(p.LinesJson)))
                 .Concat(live.Where(l => !approvedKeys.Contains((l.TeacherId, l.Month))).Select(l => (l.Month, Approved: false, l.Lines)))
-                .SelectMany(x => x.Lines.Select(line => (x.Month, x.Approved, line.ClassroomId, line.ClassCode, line.Gross)))
+                .SelectMany(x => x.Lines.Select(line => (x.Month, x.Approved, ClassroomId: (Guid?)line.ClassroomId, line.ClassCode, line.Gross)))
+                // Bonuses, penalties and corrections belong to no class: they are a cost of the month "không gắn lớp",
+                // so the month's cost is what is actually spent (gross moved by them, plus what went straight into net).
+                .Concat(payments
+                    .Select(p => (p.Month, Cost: AdjustmentCost(p)))
+                    .Where(x => x.Cost != 0)
+                    .Select(x => (x.Month, Approved: true, ClassroomId: (Guid?)null, ClassCode: string.Empty, Gross: x.Cost)))
                 .ToList();
 
             var classIds = revenue.Where(e => e.ClassroomId.HasValue).Select(e => e.ClassroomId!.Value)
-                .Concat(costLines.Select(c => c.ClassroomId)).Distinct().ToList();
+                .Concat(costLines.Where(c => c.ClassroomId.HasValue).Select(c => c.ClassroomId!.Value)).Distinct().ToList();
             var classes = classIds.Count == 0
                 ? new Dictionary<Guid, (string Code, string Name)>()
                 : (await _classrooms.GetByIdsAsync(classIds, cancellationToken))
@@ -55,7 +61,7 @@ namespace Modules.Payroll.Application.Queries.GetRevenueReport
                 var income = monthRevenue.Sum(e => e.Amount);
 
                 var classRows = monthRevenue.Select(e => e.ClassroomId)
-                    .Concat(monthCost.Select(c => (Guid?)c.ClassroomId))
+                    .Concat(monthCost.Select(c => c.ClassroomId))
                     .Distinct()
                     .Select(id =>
                     {
@@ -74,6 +80,13 @@ namespace Modules.Payroll.Application.Queries.GetRevenueReport
             return new RevenueReportDTO(
                 request.Year, months, months.Sum(m => m.Revenue), months.Sum(m => m.PayrollCost), months.Sum(m => m.PayrollPending),
                 months.Sum(m => m.Profit));
+        }
+
+        /// <summary>What a payment's adjustments add to the month's cost (negative for penalties and deductions).</summary>
+        private static decimal AdjustmentCost(Domain.Entities.Payroll.PayrollPayment p)
+        {
+            var (gross, tax, net) = Final(p);
+            return (gross - p.BaseGross) + (net - (gross - tax));
         }
     }
 }

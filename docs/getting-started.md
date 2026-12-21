@@ -17,6 +17,7 @@ Cấu hình đọc từ `Core.Platform/appsettings*.json`, user-secrets và bi�
 | `JwtSettings:Authority`, `ValidIssuer`, `Audience` | Auth service phát token, issuer, audience (`core-platform-api`) |
 | `Cors:AllowedOrigins` | Origin của frontend được phép gọi |
 | `Authorization:ClientId` / `Authorization:ClientSecret` | Service client để hỏi quyền từ auth service. **Secret chỉ đặt trong user-secrets hoặc biến môi trường** |
+| `Security:InterimAllowedTenantIds` | Các tenant được dùng API nghiệp vụ (tenant đang sở hữu dữ liệu), cho tới khi Phase 4 tách dữ liệu theo tenant. **Bắt buộc ở mọi môi trường, kể cả Development**: danh sách trống thì API không khởi động. Tenant khác nhận 403 |
 | `Authorization:VersionCheckSeconds` … | Xem [reference/authorization-operations.md](reference/authorization-operations.md) |
 | `Email:*` | Gửi email (tắt được bằng `Email:Enabled`) |
 
@@ -26,6 +27,7 @@ Cấu hình đọc từ `Core.Platform/appsettings*.json`, user-secrets và bi�
 cd Core.Platform
 dotnet user-secrets set "Authorization:ClientSecret" "<secret>"
 dotnet user-secrets set "ConnectionStrings:CorePlatformConnectionString" "<chuỗi kết nối>"
+dotnet user-secrets set "Security:InterimAllowedTenantIds:0" "<mã tenant sở hữu dữ liệu>"
 ```
 
 Ở các môi trường khác, dùng biến môi trường (vd. `Authorization__ClientSecret`) hoặc kho secret.

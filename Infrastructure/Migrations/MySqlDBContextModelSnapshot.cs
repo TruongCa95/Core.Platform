@@ -90,6 +90,11 @@ namespace Infrastructure.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
                     b.Property<string>("UpdatedBy")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -107,6 +112,72 @@ namespace Infrastructure.Migrations
                     b.HasIndex("Year", "Month", "Status");
 
                     b.ToTable("KpiChangeRequests");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Payroll.PayrollAdjustment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("PaymentId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<int>("Stage")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Target")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("TeacherId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime>("UpdatedDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PaymentId");
+
+                    b.HasIndex("TeacherId", "Year", "Month");
+
+                    b.ToTable("PayrollAdjustments");
                 });
 
             modelBuilder.Entity("Domain.Entities.Payroll.PayrollPayment", b =>
@@ -128,6 +199,12 @@ namespace Infrastructure.Migrations
 
                     b.Property<Guid?>("ApprovedById")
                         .HasColumnType("char(36)");
+
+                    b.Property<decimal>("BaseGross")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("BaseTax")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("CreatedBy")
                         .IsRequired()
@@ -159,8 +236,17 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<decimal?>("PaidGross")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("PaidNet")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<DateTime?>("PaidOn")
                         .HasColumnType("datetime(6)");
+
+                    b.Property<decimal?>("PaidTax")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("PaymentNote")
                         .IsRequired()
@@ -181,6 +267,11 @@ namespace Infrastructure.Migrations
 
                     b.Property<Guid>("TeacherId")
                         .HasColumnType("char(36)");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
 
                     b.Property<string>("UpdatedBy")
                         .IsRequired()
@@ -230,6 +321,11 @@ namespace Infrastructure.Migrations
                     b.Property<string>("Note")
                         .IsRequired()
                         .HasColumnType("longtext");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
 
                     b.Property<string>("UpdatedBy")
                         .IsRequired()
@@ -282,6 +378,11 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
                     b.Property<string>("UpdatedBy")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -291,26 +392,10 @@ namespace Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Code")
+                    b.HasIndex("TenantId", "Code")
                         .IsUnique();
 
                     b.ToTable("TaxContractTypes");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-00000000a001"),
-                            Code = "DEFAULT",
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Áp dụng cho giáo viên chưa được gán loại hợp đồng.",
-                            DisplayOrder = 0,
-                            IsActive = true,
-                            IsDefault = true,
-                            Name = "Mặc định",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Payroll.TaxRule", b =>
@@ -358,6 +443,11 @@ namespace Infrastructure.Migrations
                     b.Property<decimal>("Rate")
                         .HasColumnType("decimal(9,6)");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
                     b.Property<decimal?>("Threshold")
                         .HasColumnType("decimal(18,2)");
 
@@ -374,26 +464,6 @@ namespace Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("TaxRules");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-00000000a101"),
-                            BracketsJson = "[]",
-                            ContractTypeId = new Guid("00000000-0000-0000-0000-00000000a001"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            DependentDeduction = 0m,
-                            EffectiveMonth = 1,
-                            EffectiveYear = 2000,
-                            IsActive = true,
-                            Method = 0,
-                            Note = "Tỷ lệ 2% trước đây được ghi cứng trong code.",
-                            PersonalDeduction = 0m,
-                            Rate = 0.02m,
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Payroll.TeacherTaxProfile", b =>
@@ -430,6 +500,11 @@ namespace Infrastructure.Migrations
 
                     b.Property<Guid>("TeacherId")
                         .HasColumnType("char(36)");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
 
                     b.Property<string>("UpdatedBy")
                         .IsRequired()
@@ -485,7 +560,8 @@ namespace Infrastructure.Migrations
 
                     b.Property<string>("TenantId")
                         .IsRequired()
-                        .HasColumnType("varchar(255)");
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -540,6 +616,11 @@ namespace Infrastructure.Migrations
                     b.Property<Guid?>("TeacherId")
                         .HasColumnType("char(36)");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -578,7 +659,7 @@ namespace Infrastructure.Migrations
 
                     b.Property<string>("ClassCode")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("varchar(255)");
 
                     b.Property<string>("ClassName")
                         .IsRequired()
@@ -610,6 +691,11 @@ namespace Infrastructure.Migrations
                     b.Property<Guid?>("TeacherId")
                         .HasColumnType("char(36)");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
                     b.Property<string>("UpdatedBy")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -620,6 +706,9 @@ namespace Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("TeacherId");
+
+                    b.HasIndex("TenantId", "ClassCode")
+                        .IsUnique();
 
                     b.ToTable("ClassRooms");
                 });
@@ -651,6 +740,11 @@ namespace Infrastructure.Migrations
 
                     b.Property<Guid?>("TeacherId")
                         .HasColumnType("char(36)");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
 
                     b.Property<Guid?>("TimeSheetId")
                         .HasColumnType("char(36)");
@@ -700,6 +794,11 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -714,216 +813,6 @@ namespace Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("KPICriterias");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000001"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Criteria = "Thầy giáo của ITS chỉ đạo, hướng dẫn học sinh có thành tích đặc biệt xuất sắc ở các cuộc thi của Trường, của Quốc gia",
-                            DisplayOrder = 1,
-                            IsActive = true,
-                            Point = "+40đ",
-                            Type = "plus",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000002"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Criteria = "Thầy giáo có đóng góp về góp ý, ý tưởng, tham gia trực tiếp hiện thực hóa ý tưởng đạt hiệu quả vượt bậc",
-                            DisplayOrder = 2,
-                            IsActive = true,
-                            Point = "+40đ",
-                            Type = "plus",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000003"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Criteria = "Thầy giáo có những cống hiến quên mình vì sự phát triển của Tổ chức được quản lý trực tiếp đánh giá xuất sắc / đề xuất từ quản lý trực tiếp",
-                            DisplayOrder = 3,
-                            IsActive = true,
-                            Point = "+40đ",
-                            Type = "plus",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000004"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Criteria = "Lớp không có học sinh ở dưới điểm 9 trong các bài kiểm tra, điểm thi học kỳ trên trường",
-                            DisplayOrder = 4,
-                            IsActive = true,
-                            Point = "+25đ",
-                            Type = "plus",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000005"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Criteria = "Phụ huynh ý kiến khen / giới thiệu thêm học sinh cho lớp / trung tâm",
-                            DisplayOrder = 5,
-                            IsActive = true,
-                            Point = "+15đ",
-                            Type = "plus",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000006"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Criteria = "Đi dạy đầy đủ 100% các buổi dạy được phân công trong tháng",
-                            DisplayOrder = 6,
-                            IsActive = true,
-                            Point = "+5đ",
-                            Type = "plus",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000007"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Criteria = "Lớp không có học sinh ở dưới điểm 8 trong các bài kiểm tra",
-                            DisplayOrder = 7,
-                            IsActive = true,
-                            Point = "+10đ",
-                            Type = "plus",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000008"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Criteria = "Lớp có trên 80% học sinh điểm thi trên 8",
-                            DisplayOrder = 8,
-                            IsActive = true,
-                            Point = "+10đ",
-                            Type = "plus",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000009"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Criteria = "Lớp có 1 hoặc 2 học sinh có điểm kiểm tra / thi từ 7 đến < 8 điểm",
-                            DisplayOrder = 9,
-                            IsActive = true,
-                            Point = "-5đ",
-                            Type = "minus",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000010"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Criteria = "Lớp có 3 hoặc 4 học sinh có điểm kiểm tra / thi từ 7 đến < 8 điểm",
-                            DisplayOrder = 10,
-                            IsActive = true,
-                            Point = "-10đ",
-                            Type = "minus",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000011"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Criteria = "Từ chối dạy những buổi theo lịch đã đăng ký",
-                            DisplayOrder = 11,
-                            IsActive = true,
-                            Point = "-10đ",
-                            Type = "minus",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000012"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Criteria = "Lớp có 5 hoặc 6 bạn học sinh có điểm kiểm tra / thi từ 7 đến < 8 điểm",
-                            DisplayOrder = 12,
-                            IsActive = true,
-                            Point = "-15đ",
-                            Type = "minus",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000013"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Criteria = "Lớp có 1 hoặc 2 học sinh có điểm kiểm tra / thi từ 6 đến < 7 điểm",
-                            DisplayOrder = 13,
-                            IsActive = true,
-                            Point = "-10đ",
-                            Type = "minus",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000014"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Criteria = "Lớp có 3 hoặc 4 học sinh có điểm kiểm tra / thi từ 6 đến < 7 điểm",
-                            DisplayOrder = 14,
-                            IsActive = true,
-                            Point = "-15đ",
-                            Type = "minus",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000015"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Criteria = "Lớp có 5 hoặc 6 bạn học sinh có điểm kiểm tra / thi từ 6 đến < 7 điểm",
-                            DisplayOrder = 15,
-                            IsActive = true,
-                            Point = "-20đ",
-                            Type = "minus",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000016"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Criteria = "Lớp có bạn học sinh có điểm kiểm tra / thi < 6 điểm",
-                            DisplayOrder = 16,
-                            IsActive = true,
-                            Point = "-40đ",
-                            Type = "minus",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.TimeSheet.KPIScale", b =>
@@ -960,6 +849,11 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
                     b.Property<string>("UpdatedBy")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -970,106 +864,6 @@ namespace Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("KPIScales");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000101"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Xuất sắc vượt bậc",
-                            DisplayOrder = 1,
-                            Factor = 1.4m,
-                            Grade = "Ki A*",
-                            IsActive = true,
-                            Score = "140đ",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000102"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Xuất sắc",
-                            DisplayOrder = 2,
-                            Factor = 1.25m,
-                            Grade = "Ki A",
-                            IsActive = true,
-                            Score = "125đ",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000103"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Khá giỏi",
-                            DisplayOrder = 3,
-                            Factor = 1.1m,
-                            Grade = "Ki B+",
-                            IsActive = true,
-                            Score = "110đ",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000104"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Đạt chuẩn (Mặc định)",
-                            DisplayOrder = 4,
-                            Factor = 1.0m,
-                            Grade = "Ki B",
-                            IsActive = true,
-                            Score = "100đ",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000105"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Cần cố gắng",
-                            DisplayOrder = 5,
-                            Factor = 0.9m,
-                            Grade = "Ki C+",
-                            IsActive = true,
-                            Score = "90đ",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000106"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Chưa đạt",
-                            DisplayOrder = 6,
-                            Factor = 0.8m,
-                            Grade = "Ki C",
-                            IsActive = true,
-                            Score = "80đ",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = new Guid("00000000-0000-0000-0000-000000000107"),
-                            CreatedBy = "",
-                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Vi phạm / Kém",
-                            DisplayOrder = 7,
-                            Factor = 0.65m,
-                            Grade = "Ki D",
-                            IsActive = true,
-                            Score = "60đ",
-                            UpdatedBy = "",
-                            UpdatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.TimeSheet.Salary", b =>
@@ -1096,6 +890,11 @@ namespace Infrastructure.Migrations
 
                     b.Property<int>("NumberOfStudent")
                         .HasColumnType("int");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
 
                     b.Property<string>("UpdatedBy")
                         .IsRequired()
@@ -1133,6 +932,11 @@ namespace Infrastructure.Migrations
 
                     b.Property<Guid?>("TeacherId")
                         .HasColumnType("char(36)");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
 
                     b.Property<string>("UpdatedBy")
                         .IsRequired()
@@ -1178,6 +982,11 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
                     b.Property<string>("UpdatedBy")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -1218,6 +1027,11 @@ namespace Infrastructure.Migrations
                     b.Property<string>("Note")
                         .IsRequired()
                         .HasColumnType("longtext");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
 
                     b.Property<string>("UpdatedBy")
                         .IsRequired()
@@ -1271,6 +1085,11 @@ namespace Infrastructure.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("longtext");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
 
                     b.Property<string>("UpdatedBy")
                         .IsRequired()
@@ -1326,6 +1145,11 @@ namespace Infrastructure.Migrations
                     b.Property<Guid>("TeacherId")
                         .HasColumnType("char(36)");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
                     b.Property<string>("UpdatedBy")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -1366,6 +1190,11 @@ namespace Infrastructure.Migrations
                     b.Property<int>("Month")
                         .HasColumnType("int");
 
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
                     b.Property<string>("UpdatedBy")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -1378,7 +1207,7 @@ namespace Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Year", "Month")
+                    b.HasIndex("TenantId", "Year", "Month")
                         .IsUnique();
 
                     b.ToTable("TimesheetPeriods");
@@ -1409,6 +1238,11 @@ namespace Infrastructure.Migrations
 
                     b.Property<Guid>("StudentId")
                         .HasColumnType("char(36)");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
 
                     b.Property<Guid>("TimesheetId")
                         .HasColumnType("char(36)");
@@ -1463,6 +1297,11 @@ namespace Infrastructure.Migrations
 
                     b.Property<Guid>("TeacherId")
                         .HasColumnType("char(36)");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
 
                     b.Property<string>("UpdatedBy")
                         .IsRequired()

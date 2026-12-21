@@ -35,6 +35,11 @@ namespace Modules.Payroll.Application.Queries.GetPayrollReport
                     .ToListAsync(cancellationToken))
                 .ToDictionary(p => p.TeacherId);
             var closing = await _timesheets.GetClosingStatusesAsync(request.Year, request.Month, cancellationToken);
+            var paymentIds = payments.Values.Select(p => p.Id).ToList();
+            var adjustments = (await _unitOfWork.PayrollAdjustments.GetAll()
+                    .Where(a => a.IsActive && paymentIds.Contains(a.PaymentId))
+                    .ToListAsync(cancellationToken))
+                .ToLookup(a => a.PaymentId);
 
             // Teachers who taught that month, and those already approved (their timesheets may have changed since).
             var teacherIds = live.Keys.Union(payments.Keys).ToList();
@@ -54,9 +59,11 @@ namespace Modules.Payroll.Application.Queries.GetPayrollReport
                 if (payments.TryGetValue(id, out var payment))
                 {
                     var liveNet = computed?.Net ?? 0;
+                    var approvedOn = payment.BaseGross - payment.BaseTax;
+                    var (gross, tax, net) = Final(payment);
                     return new PayrollReportRowDTO(
-                        id, name, email, status?.ToString(), payment.Sessions, payment.Gross, payment.Tax, payment.Net, payment.TaxLabel,
-                        ReadLines(payment.LinesJson), ToInfo(payment), false, liveNet != payment.Net ? liveNet : null);
+                        id, name, email, status?.ToString(), payment.Sessions, gross, tax, net, payment.TaxLabel,
+                        ReadLines(payment.LinesJson), ToInfo(payment, adjustments[payment.Id]), false, liveNet != approvedOn ? liveNet : null);
                 }
 
                 return new PayrollReportRowDTO(

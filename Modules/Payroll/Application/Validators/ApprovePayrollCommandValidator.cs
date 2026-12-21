@@ -17,6 +17,7 @@ namespace Modules.Payroll.Application.Validators
         {
             this.MonthMustExist(x => (x.Year, x.Month));
             RuleFor(x => x.TeacherIds).NotEmpty().WithMessage("Chưa chọn giáo viên nào để duyệt.");
+            this.ApplyAdjustmentRules(x => x.Adjustments, x => x.TeacherIds);
         }
     }
 }

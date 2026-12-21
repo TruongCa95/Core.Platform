@@ -4,7 +4,7 @@ using Modules.Timesheet.Contracts;
 
 namespace Modules.Timesheet.Application.Commands.UpdateTimesheet
 {
-    public class UpdateTimesheetCommand : IRequest<bool>
+    public class UpdateTimesheetCommand : IRequest<bool>, BuildingBlocks.Identity.IReferencesUsers
     {
         public Guid Id { get; set; }
 
@@ -18,5 +18,7 @@ namespace Modules.Timesheet.Application.Commands.UpdateTimesheet
 
         /// <summary>The teacher confirms the session as taught ("đã dạy xong"), or takes the mark back; allowed from the session's day on.</summary>
         public bool IsCompleted { get; set; }
+
+        public IEnumerable<Guid?> ReferencedUserIds() => Classrooms.Select(c => c.TeacherId);
     }
 }

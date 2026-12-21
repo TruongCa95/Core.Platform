@@ -41,6 +41,7 @@ public class ModuleBoundaryTests
         ["PayrollPayments"] = "Payroll",
         ["RevenueEntries"] = "Payroll",
         ["KpiChangeRequests"] = "Payroll",      // KPI changes waiting for approval
+        ["PayrollAdjustments"] = "Payroll",     // bonuses, penalties and corrections on approved pay
 
         ["Notifications"] = "Notification",
         ["Announcements"] = "Notification",

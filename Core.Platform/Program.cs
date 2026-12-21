@@ -52,20 +52,20 @@ builder.Services.AddMediatRServices();
 // Multi-Tenant Context
 builder.Services.AddScoped<ITenantContext, TenantContext>();
 
-// Interim tenant restriction (Phase S): outside Development the allow-list must be configured, or the API does
-// not start. Business data is not tenant-isolated yet, so serving an unlisted tenant would expose other tenants' data.
+// Interim tenant restriction (Phase S, until Phase 4 isolates business data per tenant): the allow-list must be
+// configured in every environment, Development included, or the API does not start. Business data is not
+// tenant-isolated yet, so serving an unlisted tenant would expose (and let it change) another tenant's data.
 var tenantAccess = builder.Configuration.GetSection(InterimTenantAccessOptions.SectionName).Get<InterimTenantAccessOptions>()
                    ?? new InterimTenantAccessOptions();
-if (tenantAccess.InterimAllowedTenantIds.Length == 0 && !builder.Environment.IsDevelopment())
+// A blank entry never allows anybody, so it does not count as configured.
+tenantAccess.InterimAllowedTenantIds = tenantAccess.InterimAllowedTenantIds.Where(t => !string.IsNullOrWhiteSpace(t)).ToArray();
+if (tenantAccess.InterimAllowedTenantIds.Length == 0)
 {
     throw new InvalidOperationException(
-        "Security:InterimAllowedTenantIds must list the tenant ids allowed on the business API.");
+        "Security:InterimAllowedTenantIds must list the tenant ids allowed on the business API (the tenant that owns " +
+        "the business data). Locally: dotnet user-secrets set \"Security:InterimAllowedTenantIds:0\" \"<tenant id>\" --project Core.Platform");
 }
-builder.Services.Configure<InterimTenantAccessOptions>(o =>
-{
-    o.InterimAllowedTenantIds = tenantAccess.InterimAllowedTenantIds;
-    o.AllowAnyTenantWhenListIsEmpty = builder.Environment.IsDevelopment();
-});
+builder.Services.Configure<InterimTenantAccessOptions>(o => o.InterimAllowedTenantIds = tenantAccess.InterimAllowedTenantIds);
 
 // Authorization: every endpoint needs an authenticated caller from an allowed tenant. The same policy is the
 // default ([Authorize]) and the fallback (endpoints without any attribute), so nothing is anonymous by accident;
@@ -181,6 +181,7 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseMiddleware<TenantMiddleware>();
 app.UseAuthorization();
+app.UseMiddleware<TenantInitializationMiddleware>();
 
 app.MapControllers();
 

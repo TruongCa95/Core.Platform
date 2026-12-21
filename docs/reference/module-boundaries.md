@@ -18,7 +18,7 @@ The rule is checked by `Tests/TimeSheetManagement.Tests/Architecture/ModuleBound
 | Classroom | `Classrooms` |
 | Student | `Students`, `StudentClasses` (enrolments) |
 | Timesheet | `TimeSheets`, `ClassRoomTimeSheets`, `TimesheetReviews`, `TimeSheetSchedules`, `TimesheetPeriods`, `TimesheetSubmissions` |
-| Payroll | `Salaries`, `KPICriterias`, `KPIScales`, `TeacherClassMonthlyKPIs`, `TaxContractTypes`, `TaxRules`, `TeacherTaxProfiles`, `PayrollPayments`, `RevenueEntries`, `KpiChangeRequests` |
+| Payroll | `Salaries`, `KPICriterias`, `KPIScales`, `TeacherClassMonthlyKPIs`, `TaxContractTypes`, `TaxRules`, `TeacherTaxProfiles`, `PayrollPayments`, `RevenueEntries`, `KpiChangeRequests`, `PayrollAdjustments` |
 | Notification | `Notifications`, `Announcements` |
 
 Users, roles and permissions belong to the auth service. Core reads them only through `IUserDirectory`, implemented by

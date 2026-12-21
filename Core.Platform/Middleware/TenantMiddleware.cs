@@ -2,6 +2,10 @@ using BuildingBlocks.Models;
 
 namespace Core.Platform.Middleware;
 
+/// <summary>
+/// Puts the signed-in user's tenant (the token's tenant_id) where the data layer reads it, so every query and save is
+/// limited to that tenant. Runs right after authentication.
+/// </summary>
 public class TenantMiddleware
 {
     private readonly RequestDelegate _next;

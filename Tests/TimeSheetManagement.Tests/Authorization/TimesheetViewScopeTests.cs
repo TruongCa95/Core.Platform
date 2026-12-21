@@ -28,7 +28,7 @@ public class TimesheetViewScopeTests
     public async Task WithoutViewAllAndWithoutAUserIdNothingIsReturned()
     {
         // The handler must stop before querying: no unit of work is needed (null would throw if it were used).
-        var handler = new GetListTimesheetQueryHandler(null!, null!, null!, null!);
+        var handler = new GetListTimesheetQueryHandler(null!, null!, null!, null!, null!);
         var result = await handler.Handle(
             new GetListTimesheetQuery { ViewAllTeachers = false, CurrentUserId = null, SelectedTeacherId = Guid.NewGuid() },
             CancellationToken.None);

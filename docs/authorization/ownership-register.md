@@ -3,6 +3,13 @@
 **No TenantId backfill may run until every gate below is met.** Every table starts as **Pending**; nothing has
 been classified in advance.
 
+> **Status 2026-12-17.** The data owner stated that all existing business data belongs to ONE tenant, and that the
+> shared catalogs (salary rates, KPI criteria and scale, tax contract types and rules) become per-tenant copies
+> (decision **C**). The code is done: `TenantId` on every table (migration `AddTenantIsolation`), query filters, and
+> `database/maintenance/assign_existing_data_to_tenant.sql` for the one-tenant backfill. The table below is still
+> to be signed, and gates 1 to 5 still apply before the script runs on a real database: run it on a copy first, with a
+> backup, and have a second person approve.
+
 For each table, the data owner picks one decision:
 
 | Code | Decision | What happens |

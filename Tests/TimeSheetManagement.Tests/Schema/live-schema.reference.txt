@@ -14,16 +14,16 @@ announcements | Message | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 announcements | PRIMARY | 0 | Id
 announcements | RecipientCount | int | NO | <null> |  | 
 announcements | SendEmail | tinyint(1) | NO | <null> |  | 
-announcements | TenantId | varchar(255) | NO | <null> |  | utf8mb4_0900_ai_ci
+announcements | TenantId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
 announcements | Title | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 announcements | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 announcements | UpdatedDate | datetime(6) | NO | <null> |  | 
 classrooms | Allowance | decimal(65,30) | NO | 0.000000000000000000000000000000 |  | 
 classrooms | ClassCode | varchar(25) | NO | <null> |  | utf8mb4_0900_ai_ci
-classrooms | ClassCode_UNIQUE | 0 | ClassCode
 classrooms | ClassName | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 classrooms | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 classrooms | CreatedDate | datetime(6) | NO | <null> |  | 
+classrooms | IX_ClassRooms_TenantId_ClassCode | 0 | TenantId,ClassCode
 classrooms | Id | char(36) | NO | <null> |  | ascii_general_ci
 classrooms | IsActive | tinyint(1) | NO | <null> |  | 
 classrooms | Level | int | NO | 0 |  | 
@@ -32,6 +32,7 @@ classrooms | NumberOfStudent | int | NO | <null> |  |
 classrooms | PRIMARY | 0 | Id
 classrooms | Status | int | NO | 0 |  | 
 classrooms | TeacherId | char(36) | NO | <null> |  | utf8mb4_0900_ai_ci
+classrooms | TenantId | varchar(64) | NO |  |  | utf8mb4_0900_ai_ci
 classrooms | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 classrooms | UpdatedDate | datetime(6) | NO | <null> |  | 
 classroomtimesheets | ClassRoomId | char(36) | YES | <null> |  | ascii_general_ci
@@ -48,6 +49,7 @@ classroomtimesheets | Level | int | YES | <null> |  |
 classroomtimesheets | NumberOfStudent | int | NO | 0 |  | 
 classroomtimesheets | PRIMARY | 0 | Id
 classroomtimesheets | TeacherId | char(36) | YES | <null> |  | utf8mb4_0900_ai_ci
+classroomtimesheets | TenantId | varchar(64) | NO |  |  | utf8mb4_0900_ai_ci
 classroomtimesheets | TimeSheetId | char(36) | YES | <null> |  | ascii_general_ci
 classroomtimesheets | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 classroomtimesheets | UpdatedDate | datetime(6) | NO | <null> |  | 
@@ -72,6 +74,7 @@ kpichangerequests | ReviewedAt | datetime(6) | YES | <null> |  |
 kpichangerequests | ReviewedBy | varchar(256) | NO | <null> |  | utf8mb4_0900_ai_ci
 kpichangerequests | ReviewedById | char(36) | YES | <null> |  | ascii_general_ci
 kpichangerequests | Status | int | NO | <null> |  | 
+kpichangerequests | TenantId | varchar(64) | NO |  |  | utf8mb4_0900_ai_ci
 kpichangerequests | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 kpichangerequests | UpdatedDate | datetime(6) | NO | <null> |  | 
 kpichangerequests | Year | int | NO | <null> |  | 
@@ -83,6 +86,7 @@ kpicriterias | Id | char(36) | NO | <null> |  | ascii_general_ci
 kpicriterias | IsActive | tinyint(1) | NO | <null> |  | 
 kpicriterias | PRIMARY | 0 | Id
 kpicriterias | Point | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+kpicriterias | TenantId | varchar(64) | NO |  |  | utf8mb4_0900_ai_ci
 kpicriterias | Type | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 kpicriterias | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 kpicriterias | UpdatedDate | datetime(6) | NO | <null> |  | 
@@ -96,6 +100,7 @@ kpiscales | Id | char(36) | NO | <null> |  | ascii_general_ci
 kpiscales | IsActive | tinyint(1) | NO | <null> |  | 
 kpiscales | PRIMARY | 0 | Id
 kpiscales | Score | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+kpiscales | TenantId | varchar(64) | NO |  |  | utf8mb4_0900_ai_ci
 kpiscales | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 kpiscales | UpdatedDate | datetime(6) | NO | <null> |  | 
 notifications | AnnouncementId | char(36) | YES | <null> |  | ascii_general_ci
@@ -111,11 +116,31 @@ notifications | Month | int | YES | <null> |  |
 notifications | PRIMARY | 0 | Id
 notifications | RecipientUserId | char(36) | NO | <null> |  | ascii_general_ci
 notifications | TeacherId | char(36) | YES | <null> |  | ascii_general_ci
+notifications | TenantId | varchar(64) | NO |  |  | utf8mb4_0900_ai_ci
 notifications | Title | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 notifications | Type | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 notifications | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 notifications | UpdatedDate | datetime(6) | NO | <null> |  | 
 notifications | Year | int | YES | <null> |  | 
+payrolladjustments | Amount | decimal(18,2) | NO | <null> |  | 
+payrolladjustments | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+payrolladjustments | CreatedDate | datetime(6) | NO | <null> |  | 
+payrolladjustments | IX_PayrollAdjustments_PaymentId | 1 | PaymentId
+payrolladjustments | IX_PayrollAdjustments_TeacherId_Year_Month | 1 | TeacherId,Year,Month
+payrolladjustments | Id | char(36) | NO | <null> |  | ascii_general_ci
+payrolladjustments | IsActive | tinyint(1) | NO | <null> |  | 
+payrolladjustments | Kind | int | NO | <null> |  | 
+payrolladjustments | Month | int | NO | <null> |  | 
+payrolladjustments | PRIMARY | 0 | Id
+payrolladjustments | PaymentId | char(36) | NO | <null> |  | ascii_general_ci
+payrolladjustments | Reason | varchar(500) | NO | <null> |  | utf8mb4_0900_ai_ci
+payrolladjustments | Stage | int | NO | <null> |  | 
+payrolladjustments | Target | int | NO | <null> |  | 
+payrolladjustments | TeacherId | char(36) | NO | <null> |  | ascii_general_ci
+payrolladjustments | TenantId | varchar(64) | NO |  |  | utf8mb4_0900_ai_ci
+payrolladjustments | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+payrolladjustments | UpdatedDate | datetime(6) | NO | <null> |  | 
+payrolladjustments | Year | int | NO | <null> |  | 
 salaryrooms | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 salaryrooms | CreatedDate | datetime(6) | NO | <null> |  | 
 salaryrooms | Id | char(36) | NO | <null> |  | ascii_general_ci
@@ -124,6 +149,7 @@ salaryrooms | Level | int | NO | <null> |  |
 salaryrooms | Money | decimal(65,30) | NO | <null> |  | 
 salaryrooms | NumberOfStudent | int | NO | <null> |  | 
 salaryrooms | PRIMARY | 0 | Id
+salaryrooms | TenantId | varchar(64) | NO |  |  | utf8mb4_0900_ai_ci
 salaryrooms | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 salaryrooms | UpdatedDate | datetime(6) | NO | <null> |  | 
 studentclasses | ClassId | char(36) | NO | <null> |  | ascii_general_ci
@@ -138,6 +164,7 @@ studentclasses | IsActive | tinyint(1) | NO | <null> |  |
 studentclasses | PRIMARY | 0 | Id
 studentclasses | StudentId | char(36) | NO | <null> |  | ascii_general_ci
 studentclasses | TeacherId | char(36) | YES | <null> |  | utf8mb4_0900_ai_ci
+studentclasses | TenantId | varchar(64) | NO |  |  | utf8mb4_0900_ai_ci
 studentclasses | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 studentclasses | UpdatedDate | datetime(6) | NO | <null> |  | 
 students | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
@@ -148,6 +175,7 @@ students | IsActive | tinyint(1) | NO | <null> |  |
 students | Name | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 students | PRIMARY | 0 | Id
 students | Review | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+students | TenantId | varchar(64) | NO |  |  | utf8mb4_0900_ai_ci
 students | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 students | UpdatedDate | datetime(6) | NO | <null> |  | 
 teacherclassmonthlykpis | ClassroomId | char(36) | NO | <null> |  | ascii_general_ci
@@ -161,17 +189,19 @@ teacherclassmonthlykpis | KPI | int | NO | <null> |  |
 teacherclassmonthlykpis | Month | int | NO | <null> |  | 
 teacherclassmonthlykpis | Note | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 teacherclassmonthlykpis | PRIMARY | 0 | Id
+teacherclassmonthlykpis | TenantId | varchar(64) | NO |  |  | utf8mb4_0900_ai_ci
 teacherclassmonthlykpis | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 teacherclassmonthlykpis | UpdatedDate | datetime(6) | NO | <null> |  | 
 teacherclassmonthlykpis | Year | int | NO | <null> |  | 
 timesheetperiods | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 timesheetperiods | CreatedDate | datetime(6) | NO | <null> |  | 
-timesheetperiods | IX_TimesheetPeriods_Year_Month | 0 | Year,Month
+timesheetperiods | IX_TimesheetPeriods_TenantId_Year_Month | 0 | TenantId,Year,Month
 timesheetperiods | Id | char(36) | NO | <null> |  | ascii_general_ci
 timesheetperiods | IsActive | tinyint(1) | NO | <null> |  | 
 timesheetperiods | LockAt | datetime(6) | YES | <null> |  | 
 timesheetperiods | Month | int | NO | <null> |  | 
 timesheetperiods | PRIMARY | 0 | Id
+timesheetperiods | TenantId | varchar(64) | NO |  |  | utf8mb4_0900_ai_ci
 timesheetperiods | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 timesheetperiods | UpdatedDate | datetime(6) | NO | <null> |  | 
 timesheetperiods | Year | int | NO | <null> |  | 
@@ -183,6 +213,7 @@ timesheetreviews | PRIMARY | 0 | Id
 timesheetreviews | Progress | decimal(5,2) | YES | <null> |  | 
 timesheetreviews | Review | text | NO | <null> |  | utf8mb4_0900_ai_ci
 timesheetreviews | StudentId | char(36) | YES | <null> |  | utf8mb4_0900_ai_ci
+timesheetreviews | TenantId | varchar(64) | NO |  |  | utf8mb4_0900_ai_ci
 timesheetreviews | TimesheetId | char(36) | YES | <null> |  | utf8mb4_0900_ai_ci
 timesheetreviews | UpdatedBy | varchar(255) | NO |  |  | utf8mb4_0900_ai_ci
 timesheetreviews | UpdatedDate | datetime | NO | CURRENT_TIMESTAMP | DEFAULT_GENERATED on update CURRENT_TIMESTAMP | 
@@ -198,6 +229,7 @@ timesheets | Ki | varchar(1) | YES | B |  | utf8mb4_0900_ai_ci
 timesheets | Name | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 timesheets | PRIMARY | 0 | Id
 timesheets | TeacherId | char(36) | YES | <null> |  | utf8mb4_0900_ai_ci
+timesheets | TenantId | varchar(64) | NO |  |  | utf8mb4_0900_ai_ci
 timesheets | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 timesheets | UpdatedDate | datetime(6) | NO | <null> |  | 
 timesheetschedules | ClassroomId | char(36) | NO | <null> |  | utf8mb4_0900_ai_ci
@@ -213,6 +245,7 @@ timesheetschedules | ScheduledDate | date | NO | <null> |  |
 timesheetschedules | StartTime | time | NO | <null> |  | 
 timesheetschedules | Status | int | YES | 0 |  | 
 timesheetschedules | TeacherId | char(36) | NO | <null> |  | utf8mb4_0900_ai_ci
+timesheetschedules | TenantId | varchar(64) | NO |  |  | utf8mb4_0900_ai_ci
 timesheetschedules | UpdatedBy | varchar(50) | YES | <null> |  | utf8mb4_0900_ai_ci
 timesheetschedules | UpdatedDate | datetime | YES | CURRENT_TIMESTAMP | DEFAULT_GENERATED | 
 timesheetsubmissions | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
@@ -227,6 +260,7 @@ timesheetsubmissions | ResolvedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_
 timesheetsubmissions | Status | int | NO | <null> |  | 
 timesheetsubmissions | SubmittedAt | datetime(6) | YES | <null> |  | 
 timesheetsubmissions | TeacherId | char(36) | NO | <null> |  | ascii_general_ci
+timesheetsubmissions | TenantId | varchar(64) | NO |  |  | utf8mb4_0900_ai_ci
 timesheetsubmissions | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 timesheetsubmissions | UpdatedDate | datetime(6) | NO | <null> |  | 
 timesheetsubmissions | Year | int | NO | <null> |  | 

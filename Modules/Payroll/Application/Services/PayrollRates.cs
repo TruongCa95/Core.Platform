@@ -45,6 +45,29 @@ namespace Modules.Payroll.Application.Services
             return payment?.Status;
         }
 
+        public async Task<IReadOnlyList<PayrollPaymentSummary>> GetSummariesAsync(
+            IReadOnlyCollection<Guid> teacherIds, IReadOnlyCollection<(int Year, int Month)> months, CancellationToken cancellationToken = default)
+        {
+            if (teacherIds.Count == 0 || months.Count == 0) return Array.Empty<PayrollPaymentSummary>();
+            var years = months.Select(m => m.Year).Distinct().ToList();
+            var payments = (await _unitOfWork.PayrollPayments.GetAll()
+                    .Where(p => p.IsActive && teacherIds.Contains(p.TeacherId) && years.Contains(p.Year))
+                    .ToListAsync(cancellationToken))
+                .Where(p => months.Contains((p.Year, p.Month)))
+                .ToList();
+            if (payments.Count == 0) return Array.Empty<PayrollPaymentSummary>();
+
+            var ids = payments.Select(p => p.Id).ToList();
+            var adjustments = (await _unitOfWork.PayrollAdjustments.GetAll()
+                    .Where(a => a.IsActive && ids.Contains(a.PaymentId))
+                    .ToListAsync(cancellationToken))
+                .ToLookup(a => a.PaymentId);
+            return payments.Select(p => new PayrollPaymentSummary(
+                    p.TeacherId, p.Year, p.Month, p.Status.ToString(), p.Net, p.PaidNet, PayrollPayments.Final(p).Net,
+                    adjustments[p.Id].OrderBy(a => a.Stage).ThenBy(a => a.CreatedDate).Select(PayrollAdjustments.ToDto).ToList()))
+                .ToList();
+        }
+
         public async Task<IReadOnlyDictionary<Guid, PayrollPaymentStatus>> GetStatusesAsync(int year, int month, CancellationToken cancellationToken = default)
         {
             var payments = await _unitOfWork.PayrollPayments.GetAll()

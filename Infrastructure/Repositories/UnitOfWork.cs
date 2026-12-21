@@ -30,6 +30,7 @@ namespace Infrastructure.Repositories
         private IRepository<PayrollPayment>? _payrollPaymentRepository;
         private IRepository<RevenueEntry>? _revenueEntryRepository;
         private IRepository<KpiChangeRequest>? _kpiChangeRequestRepository;
+        private IRepository<PayrollAdjustment>? _payrollAdjustmentRepository;
         private readonly IReadOnlyList<ICommitCheck> _commitChecks;
         private readonly List<Func<Task>> _afterCommit = new();
 
@@ -163,6 +164,7 @@ namespace Infrastructure.Repositories
         public IRepository<PayrollPayment> PayrollPayments => _payrollPaymentRepository ??= new Repository<PayrollPayment>(_context);
         public IRepository<RevenueEntry> RevenueEntries => _revenueEntryRepository ??= new Repository<RevenueEntry>(_context);
         public IRepository<KpiChangeRequest> KpiChangeRequests => _kpiChangeRequestRepository ??= new Repository<KpiChangeRequest>(_context);
+        public IRepository<PayrollAdjustment> PayrollAdjustments => _payrollAdjustmentRepository ??= new Repository<PayrollAdjustment>(_context);
 
         public IRepository<Announcement> Announcements => _announcementRepository ??= new Repository<Announcement>(_context);
 

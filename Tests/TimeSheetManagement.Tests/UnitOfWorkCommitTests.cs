@@ -14,6 +14,13 @@ namespace TimeSheetManagement.Tests
     /// <summary>The unit of work is the only place that saves, after its commit checks, and runs after-commit actions.</summary>
     public class UnitOfWorkCommitTests
     {
+        private static readonly ITenantContext Tenant = new FixedTenant("tenant-a");
+
+        private sealed class FixedTenant(string id) : ITenantContext
+        {
+            public string? TenantId { get; set; } = id;
+        }
+
         private readonly DbContextOptions<MySqlDBContext> _options =
             new DbContextOptionsBuilder<MySqlDBContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
 
@@ -25,14 +32,14 @@ namespace TimeSheetManagement.Tests
 
         private int SavedStudents()
         {
-            using var fresh = new MySqlDBContext(_options);
+            using var fresh = new MySqlDBContext(_options, Tenant);
             return fresh.Set<Students>().Count();
         }
 
         [Fact]
         public async Task RepositoriesOnlyStageAndTheUnitOfWorkSavesEverythingAtOnce()
         {
-            using var context = new MySqlDBContext(_options);
+            using var context = new MySqlDBContext(_options, Tenant);
             var uow = NewUnitOfWork(context);
 
             await uow.Students.AddAsync(new Students { Name = "A" });
@@ -46,7 +53,7 @@ namespace TimeSheetManagement.Tests
         [Fact]
         public async Task ARefusingCommitCheckSavesNothingAndSkipsAfterCommitActions()
         {
-            using var context = new MySqlDBContext(_options);
+            using var context = new MySqlDBContext(_options, Tenant);
             var uow = NewUnitOfWork(context, new Refuse());
             var mailed = false;
 
@@ -61,7 +68,7 @@ namespace TimeSheetManagement.Tests
         [Fact]
         public async Task AfterCommitActionsRunOnceTheSaveSucceeded()
         {
-            using var context = new MySqlDBContext(_options);
+            using var context = new MySqlDBContext(_options, Tenant);
             var uow = NewUnitOfWork(context);
             var savedWhenRun = -1;
 
@@ -80,7 +87,7 @@ namespace TimeSheetManagement.Tests
         {
             var check = new HighRiskCommitCheck(new Decides(outcome), new HttpContextAccessor(), NullLogger<HighRiskCommitCheck>.Instance);
             check.Require("PAYROLL.PAYMENT_APPROVE");
-            using var context = new MySqlDBContext(_options);
+            using var context = new MySqlDBContext(_options, Tenant);
             var uow = NewUnitOfWork(context, check);
 
             await uow.Students.AddAsync(new Students { Name = "A" });
@@ -95,7 +102,7 @@ namespace TimeSheetManagement.Tests
         {
             var check = new HighRiskCommitCheck(new Decides(DecisionOutcome.Granted), new HttpContextAccessor(), NullLogger<HighRiskCommitCheck>.Instance);
             check.Require("PAYROLL.PAYMENT_APPROVE");
-            using var context = new MySqlDBContext(_options);
+            using var context = new MySqlDBContext(_options, Tenant);
             var uow = NewUnitOfWork(context, check);
 
             await uow.Students.AddAsync(new Students { Name = "A" });

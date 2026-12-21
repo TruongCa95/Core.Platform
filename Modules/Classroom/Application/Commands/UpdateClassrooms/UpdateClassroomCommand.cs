@@ -3,7 +3,7 @@ using MediatR;
 
 namespace Modules.Classroom.Application.Commands.UpdateClassrooms
 {
-    public class UpdateClassroomCommand : IRequest<bool>
+    public class UpdateClassroomCommand : IRequest<bool>, BuildingBlocks.Identity.IReferencesUsers
     {
         public Guid Id { get; set; }
 
@@ -22,5 +22,7 @@ namespace Modules.Classroom.Application.Commands.UpdateClassrooms
         public decimal Allowance { get; set; } = 0;
 
         public Guid? TeacherId { get; set; }
+
+        public IEnumerable<Guid?> ReferencedUserIds() => new[] { TeacherId };
     }
 }

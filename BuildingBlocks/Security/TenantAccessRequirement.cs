@@ -13,8 +13,8 @@ public sealed class TenantAccessRequirement : IAuthorizationRequirement
 }
 
 /// <summary>
-/// Interim tenant restriction (Phase S, until business data is tenant-isolated): only the listed tenants may use
-/// the business API. Outside Development the list must not be empty (checked at startup), so this fails closed.
+/// Interim tenant restriction (Phase S, until business data is tenant-isolated in Phase 4): only the listed tenants
+/// may use the business API. The list must not be empty in any environment (checked at startup), so this fails closed.
 /// </summary>
 public sealed class InterimTenantAccessOptions
 {
@@ -23,11 +23,6 @@ public sealed class InterimTenantAccessOptions
     /// <summary>Tenant ids allowed on the business API. Configure as Security:InterimAllowedTenantIds.</summary>
     public string[] InterimAllowedTenantIds { get; set; } = Array.Empty<string>();
 
-    /// <summary>
-    /// Only true in Development: an empty list then allows any tenant so local work is not blocked. Set by the
-    /// host from the environment, never from configuration.
-    /// </summary>
-    public bool AllowAnyTenantWhenListIsEmpty { get; set; }
 }
 
 public sealed class TenantAccessHandler : AuthorizationHandler<TenantAccessRequirement>
@@ -49,12 +44,8 @@ public sealed class TenantAccessHandler : AuthorizationHandler<TenantAccessRequi
             return Task.CompletedTask;
         }
 
-        var options = _options.Value;
-        var allowed = options.InterimAllowedTenantIds.Length == 0
-            ? options.AllowAnyTenantWhenListIsEmpty
-            : options.InterimAllowedTenantIds.Contains(tenantId, StringComparer.Ordinal);
-
-        if (allowed)
+        // An empty list allows nobody (the host refuses to start with one anyway).
+        if (_options.Value.InterimAllowedTenantIds.Contains(tenantId, StringComparer.Ordinal))
         {
             context.Succeed(requirement);
         }

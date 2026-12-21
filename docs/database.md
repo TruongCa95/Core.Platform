@@ -28,8 +28,11 @@ Hiện có:
 | `deploy/20261215030626_AddPayrollTax.sql` | Bảng thuế: loại hợp đồng, quy tắc thuế, hồ sơ thuế giáo viên |
 | `deploy/20261215070938_AddPayrollPaymentsAndRevenue.sql` | Bảng duyệt/chi lương và doanh thu |
 | `deploy/20261217023900_AddSessionCompletionAndKpiChangeRequests.sql` | Cột xác nhận "Đã dạy xong" của buổi dạy (các buổi đã qua ngày được đánh dấu đã dạy) và bảng yêu cầu thay đổi KPI |
+| `deploy/20261217070754_AddPayrollAdjustments.sql` | Bảng khoản điều chỉnh lương (thưởng, phạt, bù trừ) và các cột số gốc / số thực chi của `PayrollPayments` |
+| `deploy/20261217081404_AddTenantIsolation.sql` | Cách ly dữ liệu theo tenant: cột `TenantId` (rỗng) cho mọi bảng nghiệp vụ, mã lớp / tháng chốt công / mã loại hợp đồng thuế duy nhất theo từng tenant. **Không xóa dữ liệu.** Sau đó chạy `maintenance/assign_existing_data_to_tenant.sql` |
 | `maintenance/add_query_indexes.sql` | Index cho các truy vấn nóng (khai báo `HasIndex` trong `MySqlDBContext`). Chạy tay vì lúc viết, snapshot EF còn lệch schema thật |
 | `maintenance/freeze_classroom_level_for_past_sessions.sql` | Khôi phục cấp độ (giá) của các buổi đã dạy trước khi lớp đổi cấp |
+| `maintenance/assign_existing_data_to_tenant.sql` | Gán toàn bộ dữ liệu hiện có cho tenant sở hữu nó (sau migration AddTenantIsolation). Chạy từng bước, có xem trước và kiểm tra trong một transaction |
 | `maintenance/set_classroomtimesheets_teacher.sql` | Gán giáo viên dạy cho các buổi đã qua (`ClassRoomTimeSheets.TeacherId`) |
 | `setup/local-service-client.sql` | Đăng ký Core.Platform là service client của auth service (local; chỉ chứa hash của secret) |
 | `reports/tenant-ownership-report.sql` | Báo cáo chỉ đọc để xác định tenant sở hữu từng dòng dữ liệu (cổng 1 của Phase 4) |

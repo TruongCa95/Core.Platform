@@ -26,6 +26,13 @@ namespace Modules.Payroll.Application.Commands.UndoPayrollPaid
             if (payment.Status != PayrollPaymentStatus.Paid) throw new ArgumentException("Lương tháng này chưa được đánh dấu thanh toán.");
 
             var user = await _currentUser.GetAsync(cancellationToken);
+            // The corrections made when paying go with the mark; the approval's own adjustments stay.
+            var corrections = await _unitOfWork.PayrollAdjustments
+                .GetListByConditionAsync(a => a.PaymentId == payment.Id && a.Stage == PayrollAdjustmentStage.Payment);
+            if (corrections.Count > 0) await _unitOfWork.PayrollAdjustments.DeleteByIdsAsync(corrections.Select(a => a.Id));
+            payment.PaidGross = null;
+            payment.PaidTax = null;
+            payment.PaidNet = null;
             payment.Status = PayrollPaymentStatus.Approved;
             payment.PaidBy = string.Empty;
             payment.PaidAt = null;

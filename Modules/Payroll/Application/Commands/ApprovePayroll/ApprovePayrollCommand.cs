@@ -13,5 +13,7 @@ namespace Modules.Payroll.Application.Commands.ApprovePayroll
         public int Month { get; set; }
         public List<Guid> TeacherIds { get; set; } = new();
         public string? Note { get; set; }
+        /// <summary>Bonuses or penalties for some of the teachers, each into gross (taxed) or net.</summary>
+        public List<PayrollAdjustmentInput> Adjustments { get; set; } = new();
     }
 }

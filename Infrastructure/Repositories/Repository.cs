@@ -28,7 +28,8 @@ namespace Infrastructure.Repositories
 
         public async Task<T> GetByIdAsync(Guid id)
         {
-            var entity = await _dbSet.FindAsync(id);
+            // Not FindAsync: a lookup by key must go through the tenant filter like every other read.
+            var entity = await _dbSet.FirstOrDefaultAsync(e => e.Id == id);
             if (entity == null)
             {
                 throw new KeyNotFoundException($"Entity with ID {id} not found.");

@@ -26,6 +26,7 @@ namespace Domain.Repositories
         IRepository<PayrollPayment> PayrollPayments { get; }
         IRepository<RevenueEntry> RevenueEntries { get; }
         IRepository<KpiChangeRequest> KpiChangeRequests { get; }
+        IRepository<PayrollAdjustment> PayrollAdjustments { get; }
         /// <summary>
         /// Saves every change of the request in one SaveChanges (one database transaction): repositories only stage
         /// changes. Runs the commit checks first (e.g. the second check of a high-risk permission); if one refuses,
