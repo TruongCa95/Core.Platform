@@ -43,6 +43,14 @@ internal sealed class PayrollUnitOfWork : IUnitOfWork
     public IRepository<RevenueEntry> RevenueEntries => Repo<RevenueEntry>();
     public IRepository<KpiChangeRequest> KpiChangeRequests => Repo<KpiChangeRequest>();
     public IRepository<PayrollAdjustment> PayrollAdjustments => Repo<PayrollAdjustment>();
+    public IRepository<Domain.Entities.Organization.Position> Positions => Repo<Domain.Entities.Organization.Position>();
+    public IRepository<Domain.Entities.Organization.Employee> Employees => Repo<Domain.Entities.Organization.Employee>();
+    public IRepository<Domain.Entities.Organization.EmployeeAssignment> EmployeeAssignments => Repo<Domain.Entities.Organization.EmployeeAssignment>();
+    public IRepository<Domain.Entities.WorkSchedule.WorkShift> WorkShifts => Repo<Domain.Entities.WorkSchedule.WorkShift>();
+    public IRepository<Domain.Entities.WorkSchedule.WorkScheduleRule> WorkScheduleRules => Repo<Domain.Entities.WorkSchedule.WorkScheduleRule>();
+    public IRepository<Domain.Entities.WorkSchedule.WorkScheduleEntry> WorkScheduleEntries => Repo<Domain.Entities.WorkSchedule.WorkScheduleEntry>();
+    public IRepository<Domain.Entities.Audit.AuditEntry> AuditEntries => Repo<Domain.Entities.Audit.AuditEntry>();
+    public IRepository<Domain.Entities.WorkSchedule.WorkConflictReview> WorkConflictReviews => Repo<Domain.Entities.WorkSchedule.WorkConflictReview>();
     public IRepository<TimeSheet> TimeSheets => Repo<TimeSheet>();
     public IRepository<ClassRoom> Classrooms => Repo<ClassRoom>();
     public IRepository<ClassRoomTimeSheet> ClassRoomTimeSheets => Repo<ClassRoomTimeSheet>();

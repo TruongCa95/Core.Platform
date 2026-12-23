@@ -35,6 +35,8 @@ Hiện có:
 | `maintenance/assign_existing_data_to_tenant.sql` | Gán toàn bộ dữ liệu hiện có cho tenant sở hữu nó (sau migration AddTenantIsolation). Chạy từng bước, có xem trước và kiểm tra trong một transaction |
 | `maintenance/set_classroomtimesheets_teacher.sql` | Gán giáo viên dạy cho các buổi đã qua (`ClassRoomTimeSheets.TeacherId`) |
 | `setup/local-service-client.sql` | Đăng ký Core.Platform là service client của auth service (local; chỉ chứa hash của secret) |
+| `maintenance/assign_classrooms_to_org_units.sql` | Gán lớp (theo bảng ánh xạ `Location` → đơn vị do bạn điền) và học viên vào đơn vị tổ chức (sau migration AddOrganizationUnits; không đoán, liệt kê phần chưa gán). Chạy lại được |
+| `setup/tenant_default_catalogs.sql` | Không bắt buộc: tạo tiêu chí và thang KPI, loại hợp đồng thuế mặc định (2%) cho một tenant. Code không tự tạo dữ liệu này nữa; không chạy thì thiết lập tay trên màn KPI và Thuế |
 | `reports/tenant-ownership-report.sql` | Báo cáo chỉ đọc để xác định tenant sở hữu từng dòng dữ liệu (cổng 1 của Phase 4) |
 
 Quy tắc cho script mới:

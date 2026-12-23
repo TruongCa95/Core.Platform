@@ -28,7 +28,7 @@ namespace Modules.Notification.Application.Queries.GetMyNotifications
             var items = await mine
                 .OrderByDescending(x => x.CreatedDate)
                 .Take(Math.Clamp(request.Take, 1, 100))
-                .Select(x => new NotificationDto(x.Id, x.Type, x.Title, x.Message, x.Year, x.Month, x.TeacherId, x.IsRead, x.CreatedDate))
+                .Select(x => new NotificationDto(x.Id, x.Type, x.Title, x.Message, x.Year, x.Month, x.TeacherId, x.IsRead, x.CreatedDate, x.TargetRoute, x.TargetQuery))
                 .ToListAsync(cancellationToken);
             // Values read back from MySQL have no kind; mark them UTC so the browser converts them correctly.
             items = items.Select(i => i with { CreatedDate = i.CreatedDate.AsUtc() }).ToList();

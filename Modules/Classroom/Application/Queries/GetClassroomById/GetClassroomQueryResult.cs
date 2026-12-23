@@ -12,5 +12,9 @@ namespace Modules.Classroom.Application.Queries.GetListClassroom
 
         public int Status { get; set; }
         public decimal Allowance { get; set; }
+
+        public Guid? OrgUnitId { get; set; }
+
+        public int DeliveryMode { get; set; }
     }
 }

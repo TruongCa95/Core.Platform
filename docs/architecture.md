@@ -17,6 +17,9 @@ Modules/
   Student/           Học sinh, ghi danh
   Timesheet/         Chấm công, lịch dạy theo tuần, chốt công tháng
   Payroll/           Khung lương, KPI, thuế, duyệt/chi lương, doanh thu, tính lương
+  Organization/      Nhân viên, vị trí công việc, phân công vào đơn vị
+  WorkSchedule/      Ca làm, quy tắc lặp hằng tuần và lịch làm việc của nhân viên
+  Audit/             Nhật ký thay đổi của mọi module; IAuditTrail (ở BuildingBlocks) cho module khác ghi
   Notification/      Thông báo chung và hộp thư; INotificationService cho module khác dùng
 Tests/               TimeSheetManagement.Tests (xUnit): kiến trúc, schema, phân quyền, nghiệp vụ
 database/            Script SQL theo mục đích (xem database.md)
@@ -66,6 +69,9 @@ Quy tắc cốt lõi: **mỗi module chỉ dùng bảng của chính nó; dữ l
 | Student | `Students`, `StudentClasses` |
 | Timesheet | `TimeSheets`, `ClassRoomTimeSheets`, `TimesheetReviews`, `TimeSheetSchedules`, `TimesheetPeriods`, `TimesheetSubmissions` |
 | Payroll | `Salaries`, `KPICriterias`, `KPIScales`, `TeacherClassMonthlyKPIs`, `TaxContractTypes`, `TaxRules`, `TeacherTaxProfiles`, `PayrollPayments`, `RevenueEntries`, `KpiChangeRequests`, `PayrollAdjustments` |
+| Organization | `Positions`, `Employees`, `EmployeeAssignments` |
+| WorkSchedule | `WorkShifts`, `WorkScheduleRules`, `WorkScheduleEntries`, `WorkConflictReviews` |
+| Audit | `AuditEntries` |
 | Notification | `Notifications`, `Announcements` |
 
 Tham chiếu giữa các project (không được có vòng):
@@ -74,7 +80,10 @@ Tham chiếu giữa các project (không được có vòng):
 Timesheet ──> Classroom
 Timesheet ──> Payroll ──> Classroom
 Timesheet ──> Student ──> Classroom
-Classroom, Notification: không tham chiếu module nào
+Timesheet ──> Organization   (Organization references no module; Timesheet implements its ports ITeachingHistorySource, ITimesheetUserSource)
+Audit ──> Organization   (Audit đọc IEmployeeAssignmentSource để biết nhân viên nào có tài khoản; mọi module khác ghi nhật ký qua IAuditTrail ở BuildingBlocks, không tham chiếu Audit)
+Timesheet ──> WorkSchedule ──> Organization   (WorkSchedule dùng IEmployeeAssignmentSource của Organization; Timesheet implement ITeachingScheduleSource để báo trùng giờ dạy)
+Classroom, Organization, Notification: không tham chiếu module nào
 ```
 
 - Một module chỉ được tham chiếu `Modules.<Khác>.Contracts`, **không bao giờ** `Application` của module khác.
@@ -109,7 +118,7 @@ Chi tiết vận hành: [reference/authorization-operations.md](reference/author
 
 **KPI tháng theo lớp phải được duyệt.** Không ai đặt KPI trực tiếp. Người có `PAYROLL.KPI_MANAGE` gửi yêu cầu thay đổi (`KpiChangeRequests`). Lý do của yêu cầu chính là "Lý do đạt KPI" (bắt buộc). Người có `PAYROLL.KPI_APPROVE` (không phải chính người gửi) duyệt hoặc từ chối (khi từ chối phải ghi lý do). Chỉ khi được duyệt, KPI mới được ghi vào `TeacherClassMonthlyKPIs`, bảng mà bảng công và bảng lương đọc. Yêu cầu mới cho cùng lớp, cùng tháng sẽ thay yêu cầu còn đang chờ. Lớp đã chốt công trong tháng thì không cập nhật lại KPI được, gồm ba trường hợp: tháng đã khóa, giáo viên phụ trách hoặc giáo viên dạy lớp trong tháng (kể cả dạy thay) đã được chốt công (Finalized), hoặc đã được duyệt lương (`KpiChangeRules`). Màn hình lấy thông tin này qua `GET api/TimeSheets/KPI/Month`, cùng với danh sách người đã dạy từng lớp trong tháng. Nhờ đó bộ lọc giáo viên tìm được cả lớp mà người đó dạy thay.
 
-**Cách ly dữ liệu theo tenant (Phase 4).** Mọi bảng nghiệp vụ có cột `TenantId`. `MySqlDBContext` tự lọc mọi truy vấn theo tenant của người đang đăng nhập (lấy từ `tenant_id` trong token; không có tenant thì không thấy gì), tự gắn tenant khi thêm dòng, và khi lưu sẽ từ chối (403): dòng của tenant khác, chuyển dòng sang tenant khác, hay khóa ngoại trỏ tới dòng của tenant khác. Handler không bao giờ tự đặt `TenantId` và không dùng `IgnoreQueryFilters`. Mã lớp, tháng chốt công và mã loại hợp đồng thuế là duy nhất **theo từng tenant**. Khung lương, tiêu chí và thang KPI, loại hợp đồng và quy tắc thuế là **của riêng từng tenant**: tenant mới được tạo sẵn bản mặc định ở lần đầu dùng API (`TenantInitializer`). Mã giáo viên trong request là mã người dùng bên auth service, không phải khóa ngoại của DB: lệnh nào có mã người dùng thì cài `IReferencesUsers`, và `UserReferenceBehavior` từ chối mã không thuộc tenant của người gọi (qua `IUserDirectory`, đã giới hạn theo tenant) trước khi handler chạy. Dữ liệu có sẵn được gán cho tenant sở hữu bằng `database/maintenance/assign_existing_data_to_tenant.sql` sau migration `AddTenantIsolation`; trước khi làm xong bước đó, `Security:InterimAllowedTenantIds` vẫn giới hạn tenant được dùng API.
+**Cách ly dữ liệu theo tenant (Phase 4).** Mọi bảng nghiệp vụ có cột `TenantId`. `MySqlDBContext` tự lọc mọi truy vấn theo tenant của người đang đăng nhập (lấy từ `tenant_id` trong token; không có tenant thì không thấy gì), tự gắn tenant khi thêm dòng, và khi lưu sẽ từ chối (403): dòng của tenant khác, chuyển dòng sang tenant khác, hay khóa ngoại trỏ tới dòng của tenant khác. Handler không bao giờ tự đặt `TenantId` và không dùng `IgnoreQueryFilters`. Mã lớp, tháng chốt công và mã loại hợp đồng thuế là duy nhất **theo từng tenant**. Khung lương, tiêu chí và thang KPI, loại hợp đồng và quy tắc thuế là **của riêng từng tenant** và do tenant tự thiết lập; code không tạo sẵn gì (giá trị khởi đầu không bắt buộc: `database/setup/tenant_default_catalogs.sql`). Mã giáo viên trong request là mã người dùng bên auth service, không phải khóa ngoại của DB: lệnh nào có mã người dùng thì cài `IReferencesUsers`, và `UserReferenceBehavior` từ chối mã không thuộc tenant của người gọi (qua `IUserDirectory`, đã giới hạn theo tenant) trước khi handler chạy. Dữ liệu có sẵn được gán cho tenant sở hữu bằng `database/maintenance/assign_existing_data_to_tenant.sql` sau migration `AddTenantIsolation`; trước khi làm xong bước đó, `Security:InterimAllowedTenantIds` vẫn giới hạn tenant được dùng API.
 
 **Khoản điều chỉnh lương** (`PayrollAdjustments`). Người duyệt lương (`PAYROLL.PAYMENT_APPROVE`) thêm được thưởng hoặc phạt khi duyệt. Người đánh dấu đã thanh toán (`PAYROLL.PAYMENT_MARK_PAID`) thêm được khoản bù thêm hoặc trừ lại, ví dụ để sửa sai sót của tháng trước. Mỗi khoản có số tiền dương (loại khoản quyết định cộng hay trừ), lý do bắt buộc, và nơi tính: **Gross** (tính lại thuế theo loại hợp đồng của giáo viên trong tháng đó) hoặc **Net** (cộng hoặc trừ sau thuế). Không sửa trực tiếp được: rút duyệt sẽ xóa mọi khoản; bỏ đánh dấu đã thanh toán sẽ xóa các khoản thêm lúc thanh toán. Thực nhận âm sẽ bị từ chối. Giáo viên thấy các khoản này cùng lý do trên thẻ tháng ở chấm công và trong thông báo "đã thanh toán". Báo cáo doanh thu tính chúng vào chi phí lương của tháng, ở dòng "Không gắn lớp".
 
@@ -133,3 +142,20 @@ Thời điểm được lưu (`CreatedDate`, `UpdatedDate`, `...At`) là **UTC**
 ## Route
 
 Route công khai giữ tiền tố cũ `api/TimeSheets/...` (vd. `api/TimeSheets/Classrooms`) để client hiện có không bị ảnh hưởng. Module mới có thể dùng tiền tố riêng (vd. `api/Payroll/...`, `api/Announcements`).
+
+## Đơn vị tổ chức và phạm vi quyền (HR extension, Phase 1)
+
+- Đơn vị tổ chức là **cây** (`OrgUnits` có `ParentId`, phân loại bằng `OrgUnitTypes`: Trung tâm, Phòng ban...) do **auth service** quản lý; tenant tự khai báo, không có dữ liệu mặc định. Core đọc qua `IUserDirectory.GetOrgUnitsAsync`.
+- Một vai trò gán ở một đơn vị có hiệu lực ở đơn vị đó và mọi đơn vị con đang hoạt động, chỉ với các quyền đánh dấu `IsUnitScopable` trong catalog. Quyền tính riêng theo từng đơn vị, không trộn: người ở phòng Giáo viên và phòng Truyền thông không thấy dữ liệu của nhau.
+- Lớp, học viên và phân công nhân sự gắn vào một đơn vị (`OrgUnitId`), và chỉ gắn được vào đơn vị có loại đánh dấu `CanOwnData`.
+- Truy vấn/lệnh trên dữ liệu thuộc đơn vị implement `IUnitScopedRequest`; `UnitScopeBehavior` gán `Scope` từ ma trận quyền. Đọc một bản ghi ngoài phạm vi: 404; ghi ngoài phạm vi: 403. Người chỉ có quyền ở đơn vị mà gọi endpoint chưa hỗ trợ phạm vi sẽ bị từ chối (fail closed).
+- Người xem công theo đơn vị không thấy số tiền (`AmountsHidden`). Quyền lương, thuế, thanh toán, doanh thu, tạo/sửa hồ sơ nhân viên và vị trí chỉ cấp được trên toàn tenant.
+- Dữ liệu cũ được gắn vào đơn vị bằng `database/maintenance/assign_classrooms_to_org_units.sql`.
+
+## Nhật ký thay đổi và thông báo cho nhân viên (kế hoạch `docs/plans/03-audit-notification-plan.md`)
+
+- **Một nhật ký chung:** module `Audit`, bảng `AuditEntries`, quyền `AUDIT.ACCESS` và `AUDIT.VIEW` (theo đơn vị: dòng nhật ký thuộc đơn vị nơi thay đổi được làm; dòng không có đơn vị chỉ người có quyền toàn tổ chức mới thấy). Chỉ đọc: `GET api/Audit/Entries`, `GET api/Audit/Modules`. Module nào cũng **không** có bảng nhật ký riêng.
+- **Ghi nhật ký:** module gọi `IAuditTrail.RecordAsync(AuditRecord)` (BuildingBlocks). Lệnh chỉ đưa dòng vào unit of work của request, nên dòng nhật ký được lưu cùng giao dịch với thay đổi nghiệp vụ (một `CompleteAsync`). Module tự viết câu tóm tắt tiếng Việt (class Messages của nó) và giá trị trước/sau; Audit không hiểu nghiệp vụ.
+- **Thông báo cho nhân viên:** nếu bản ghi có `SubjectEmployeeId` và `Notice`, ngay trước khi lưu `AuditNoticeFlush` gửi thông báo trong ứng dụng (không email) cho nhân viên có tài khoản, mỗi người **một** thông báo cho cả request dù có nhiều thay đổi, và không gửi cho chính người làm thay đổi.
+- **Bấm thông báo mở đúng trang:** thông báo lưu `TargetRoute` và `TargetQuery`. Frontend chỉ mở các trang nằm trong danh sách cho phép của nó (`notificationTarget.ts`).
+- **Lịch sử phân quyền** vẫn do auth service lưu; màn `/audit` hiển thị nó ở tab thứ hai.

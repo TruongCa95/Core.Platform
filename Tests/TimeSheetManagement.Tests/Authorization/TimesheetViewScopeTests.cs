@@ -1,3 +1,4 @@
+using BuildingBlocks.Authorization.Enforcement;
 using Modules.Timesheet.Application.Queries.GetListTimesheet;
 using Modules.Timesheet.Authorization;
 using Xunit;
@@ -20,7 +21,7 @@ public class TimesheetViewScopeTests
     [InlineData(true, true)]
     public void FullAccessFollowsViewAllOnly(bool viewAll, bool expected)
     {
-        var query = new GetListTimesheetQuery { ViewAllTeachers = viewAll, SelectedTeacherId = Guid.NewGuid() };
+        var query = new GetListTimesheetQuery { ViewAllScope = viewAll ? UnitScope.All : UnitScope.None, SelectedTeacherId = Guid.NewGuid() };
         Assert.Equal(expected, query.IsFullAccess);
     }
 
@@ -30,7 +31,7 @@ public class TimesheetViewScopeTests
         // The handler must stop before querying: no unit of work is needed (null would throw if it were used).
         var handler = new GetListTimesheetQueryHandler(null!, null!, null!, null!, null!);
         var result = await handler.Handle(
-            new GetListTimesheetQuery { ViewAllTeachers = false, CurrentUserId = null, SelectedTeacherId = Guid.NewGuid() },
+            new GetListTimesheetQuery { ViewAllScope = UnitScope.None, Scope = UnitScope.All, CurrentUserId = null, SelectedTeacherId = Guid.NewGuid() },
             CancellationToken.None);
 
         Assert.Empty(result.Results);

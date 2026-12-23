@@ -14,14 +14,16 @@ namespace Modules.Payroll.Application.Commands.RejectKpiChange
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IClassroomQueries _classrooms;
+        private readonly IClassUnitScope _unitScope;
         private readonly ICurrentUserService _currentUser;
         private readonly IUserDirectory _directory;
         private readonly INotificationService _notifications;
 
         public RejectKpiChangeCommandHandler(
             IUnitOfWork unitOfWork, IClassroomQueries classrooms, ICurrentUserService currentUser,
-            IUserDirectory directory, INotificationService notifications)
+            IUserDirectory directory, INotificationService notifications, IClassUnitScope unitScope)
         {
+            _unitScope = unitScope;
             _unitOfWork = unitOfWork;
             _classrooms = classrooms;
             _currentUser = currentUser;
@@ -38,6 +40,10 @@ namespace Modules.Payroll.Application.Commands.RejectKpiChange
             {
                 throw new ArgumentException("Yêu cầu này đã được xử lý hoặc đã được thay bằng yêu cầu mới hơn.");
             }
+
+            await _unitScope.EnsureInScopeAsync(request.Scope, new[] { change.ClassroomId }, cancellationToken);
+
+            await _unitScope.EnsureInScopeAsync(request.Scope, new[] { change.ClassroomId }, cancellationToken);
 
             var user = await _currentUser.GetAsync(cancellationToken);
             if (change.RequestedById != null && change.RequestedById == user.UserId)

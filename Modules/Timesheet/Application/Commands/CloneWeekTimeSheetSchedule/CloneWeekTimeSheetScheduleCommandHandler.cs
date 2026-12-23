@@ -3,6 +3,7 @@ using Domain.Entities.TimeSheet;
 using Domain.Repositories;
 using MediatR;
 using Modules.Classroom.Contracts;
+using Modules.Timesheet.Application.Services;
 using Modules.Timesheet.Application.Helpers;
 
 namespace Modules.Timesheet.Application.Commands.CloneWeekTimeSheetSchedule
@@ -12,11 +13,13 @@ namespace Modules.Timesheet.Application.Commands.CloneWeekTimeSheetSchedule
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IClassroomQueries _classrooms;
+        private readonly IClassUnitScope _unitScope;
 
-        public CloneWeekTimeSheetScheduleCommandHandler(IUnitOfWork unitOfWork, IClassroomQueries classrooms)
+        public CloneWeekTimeSheetScheduleCommandHandler(IUnitOfWork unitOfWork, IClassroomQueries classrooms, IClassUnitScope unitScope)
         {
             _unitOfWork = unitOfWork;
             _classrooms = classrooms;
+            _unitScope = unitScope;
         }
 
         public async Task<CloneWeekTimeSheetScheduleResult> Handle(
@@ -56,6 +59,10 @@ namespace Modules.Timesheet.Application.Commands.CloneWeekTimeSheetSchedule
                     .Where(s => s.TeacherId == request.TeacherId.Value)
                     .ToList();
             }
+
+            // Only the schedules of classes in the caller's unit scope are cloned (HR extension).
+            var inScope = await _unitScope.InScopeAsync(request.Scope, sourceSchedules.Select(s => s.ClassroomId), cancellationToken);
+            sourceSchedules = sourceSchedules.Where(s => inScope.Contains(s.ClassroomId)).ToList();
 
             if (request.DaysOfWeek != null && request.DaysOfWeek.Count > 0)
             {

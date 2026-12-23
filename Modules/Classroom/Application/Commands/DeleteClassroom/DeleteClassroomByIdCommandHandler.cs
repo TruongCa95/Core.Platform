@@ -18,7 +18,7 @@ namespace Modules.Classroom.Application.Commands.DeleteClassroom
         public async Task<bool> Handle(DeleteClassroomByIdCommand request, CancellationToken cancellationToken)
         {
             var classroom = await _unitOfWork.Classrooms.GetOne(x => x.IsActive && x.Id == request.Id);
-            if (classroom == null)
+            if (classroom == null || !request.Scope.Includes(classroom.OrgUnitId))
             {
                 return false;
             }

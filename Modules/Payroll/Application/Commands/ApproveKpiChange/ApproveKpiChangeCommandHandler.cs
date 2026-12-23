@@ -16,6 +16,7 @@ namespace Modules.Payroll.Application.Commands.ApproveKpiChange
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IClassroomQueries _classrooms;
+        private readonly IClassUnitScope _unitScope;
         private readonly IPayrollTimesheetSource _timesheets;
         private readonly ICurrentUserService _currentUser;
         private readonly IUserDirectory _directory;
@@ -23,8 +24,10 @@ namespace Modules.Payroll.Application.Commands.ApproveKpiChange
 
         public ApproveKpiChangeCommandHandler(
             IUnitOfWork unitOfWork, IClassroomQueries classrooms, IPayrollTimesheetSource timesheets,
-            ICurrentUserService currentUser, IUserDirectory directory, INotificationService notifications)
+            ICurrentUserService currentUser, IUserDirectory directory, INotificationService notifications,
+            IClassUnitScope unitScope)
         {
+            _unitScope = unitScope;
             _unitOfWork = unitOfWork;
             _classrooms = classrooms;
             _timesheets = timesheets;
@@ -42,6 +45,8 @@ namespace Modules.Payroll.Application.Commands.ApproveKpiChange
             {
                 throw new ArgumentException("Yêu cầu này đã được xử lý hoặc đã được thay bằng yêu cầu mới hơn.");
             }
+
+            await _unitScope.EnsureInScopeAsync(request.Scope, new[] { change.ClassroomId }, cancellationToken);
 
             var user = await _currentUser.GetAsync(cancellationToken);
             // The point of the approval is a second pair of eyes.

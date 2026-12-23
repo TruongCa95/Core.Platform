@@ -16,6 +16,7 @@ public sealed class HighRiskCommitCheck : ICommitCheck
     private readonly IHttpContextAccessor _http;
     private readonly ILogger<HighRiskCommitCheck> _logger;
     private readonly List<string> _permissions = new();
+    private readonly List<(string Permission, Guid OrgUnitId)> _inUnits = new();
 
     public HighRiskCommitCheck(IRequestAuthorization authorization, IHttpContextAccessor http, ILogger<HighRiskCommitCheck> logger)
     {
@@ -32,11 +33,22 @@ public sealed class HighRiskCommitCheck : ICommitCheck
         if (!_permissions.Contains(permission)) _permissions.Add(permission);
     }
 
+    /// <summary>
+    /// A high-risk permission used for the data of one unit (HR extension): confirmed again for that unit, so a
+    /// role revoked in that unit stops the save even when the permission is still held in another one.
+    /// </summary>
+    public void RequireInUnit(string permission, Guid orgUnitId)
+    {
+        if (!_inUnits.Contains((permission, orgUnitId))) _inUnits.Add((permission, orgUnitId));
+    }
+
     public async Task EnsureCanCommitAsync(CancellationToken cancellationToken = default)
     {
-        foreach (var permission in _permissions)
+        var checks = _permissions.Select(p => (Permission: p, OrgUnitId: (Guid?)null))
+            .Concat(_inUnits.Select(c => (c.Permission, OrgUnitId: (Guid?)c.OrgUnitId)));
+        foreach (var (permission, orgUnitId) in checks)
         {
-            var decision = await _authorization.EvaluateAsync(permission, confirmVersionNow: true, cancellationToken);
+            var decision = await _authorization.EvaluateInUnitAsync(permission, orgUnitId, confirmVersionNow: true, cancellationToken);
             if (!decision.IsGranted)
             {
                 _logger.LogWarning("High-risk {Permission} not saved: no longer allowed before commit ({Outcome}, version {Version}).",

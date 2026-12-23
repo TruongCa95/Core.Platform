@@ -23,6 +23,7 @@ namespace TimeSheetManagement.Tests
         private UpdateClassroomCommand Update(LevelEnums level, Guid? teacherId = null) => new()
         {
             Id = _class.Id, ClassCode = _class.ClassCode, ClassName = _class.ClassName, Level = level, TeacherId = teacherId,
+            Scope = BuildingBlocks.Authorization.Enforcement.UnitScope.All,
         };
 
         [Fact]
@@ -46,7 +47,7 @@ namespace TimeSheetManagement.Tests
         [Fact]
         public async Task DeletingAClassRaisesClassroomDeleted()
         {
-            Assert.True(await new DeleteClassroomByIdCommandHandler(_uow, _published).Handle(new DeleteClassroomByIdCommand { Id = _class.Id }, default));
+            Assert.True(await new DeleteClassroomByIdCommandHandler(_uow, _published).Handle(new DeleteClassroomByIdCommand { Id = _class.Id, Scope = BuildingBlocks.Authorization.Enforcement.UnitScope.All }, default));
             Assert.Equal(new ClassroomDeleted(_class.Id), Assert.Single(_published.Events));
             Assert.False(_class.IsActive);
         }

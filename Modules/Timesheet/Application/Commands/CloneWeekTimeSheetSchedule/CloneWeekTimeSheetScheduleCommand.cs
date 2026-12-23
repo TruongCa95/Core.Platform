@@ -2,8 +2,15 @@ using MediatR;
 
 namespace Modules.Timesheet.Application.Commands.CloneWeekTimeSheetSchedule
 {
-    public class CloneWeekTimeSheetScheduleCommand : IRequest<CloneWeekTimeSheetScheduleResult>
+    public class CloneWeekTimeSheetScheduleCommand : IRequest<CloneWeekTimeSheetScheduleResult>, BuildingBlocks.Authorization.Enforcement.IUnitScopedRequest
     {
+        /// <summary>Where the caller may manage schedules (set by the pipeline; HR extension).</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string ScopePermission => Modules.Timesheet.Authorization.TimesheetAuthorizationCatalog.ScheduleManage;
+
+        [System.Text.Json.Serialization.JsonIgnore]
+        public BuildingBlocks.Authorization.Enforcement.UnitScope Scope { get; set; } = BuildingBlocks.Authorization.Enforcement.UnitScope.None;
+
         /// <summary>
         /// Any date within the source week (Monday - Sunday).
         /// </summary>

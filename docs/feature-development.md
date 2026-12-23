@@ -75,6 +75,8 @@ Quy tắc:
 - "Hôm nay" theo nghiệp vụ dùng `VietnamTime`; tiền dùng `MoneyFormat.Vnd`; tháng dùng `CalendarMonth`.
 - Query không gọi `CompleteAsync()`, và trả về **Result/DTO**, không trả entity.
 
+> **Cẩn thận:** `GetAll()` chỉ để đọc (không theo dõi thay đổi). Sửa một bản ghi nạp bằng `GetAll()` rồi `CompleteAsync()` sẽ **không lưu gì** mà không báo lỗi. Muốn sửa, nạp bằng `GetByIdAsync` hoặc `GetListByCondition(...)` (có theo dõi), hoặc gọi `UpdateAsync`. Test handler bằng bản giả trong bộ nhớ không phát hiện được lỗi này; hãy test việc sửa trên unit of work thật (EF in-memory), như `Organization/SaveAssignmentTests`.
+
 ## 4. Quyền
 
 Thêm mã quyền vào catalog của module:
@@ -129,6 +131,10 @@ public async Task<IActionResult> Archive([FromRoute] Guid id)
 - Viết test cho handler có logic, đặc biệt là tiền, lương, thuế, KPI và quy tắc khóa tháng (xem `Tests/.../Payroll`, `TimesheetLockRulesTests`).
 - Chạy `dotnet build` và `dotnet test`.
 
+## 9. Ghi nhật ký thay đổi
+
+Thay đổi dữ liệu mà người dùng cần truy vết (lịch, phân công, lương...) phải được ghi bằng `IAuditTrail.RecordAsync` trong cùng handler, **trước** `CompleteAsync`. Không tạo bảng nhật ký riêng cho module. Điền `Module`, `EntityType`, `Action`, `Summary` (câu tiếng Việt lấy từ class Messages của module), `OrgUnitId` (để phân quyền xem theo đơn vị). Nếu thay đổi ảnh hưởng một nhân viên có tài khoản, điền thêm `SubjectEmployeeId` và `Notice` (kèm `TargetRoute`; trang đích phải có trong danh sách cho phép ở frontend).
+
 ## Checklist trước khi tạo PR
 
 - [ ] Use case nằm trong `Commands/<UseCase>/` hoặc `Queries/<UseCase>/`, mỗi kiểu một file; validator ở `Validators/`.
@@ -137,5 +143,6 @@ public async Task<IActionResult> Archive([FromRoute] Guid id)
 - [ ] Không đọc bảng của module khác; chỉ tham chiếu `Contracts` của module khác.
 - [ ] Thời điểm lưu ở UTC; ngày nghiệp vụ theo `VietnamTime`.
 - [ ] Quyền mới đã có trong catalog, đã xuất JSON, đã đánh dấu `IsHighRisk` nếu cần.
+- [ ] Thay đổi cần truy vết đã được ghi qua `IAuditTrail` (không tạo bảng nhật ký riêng).
 - [ ] Đổi schema thì có migration, script triển khai, và `live-schema.reference.txt` đã cập nhật.
 - [ ] `dotnet build` và `dotnet test` đều qua; tài liệu (bản Việt và bản Anh) đã cập nhật nếu đổi quy tắc.

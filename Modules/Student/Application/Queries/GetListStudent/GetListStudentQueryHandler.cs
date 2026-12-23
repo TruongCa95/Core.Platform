@@ -1,19 +1,20 @@
-using System.Security.Claims;
 using Domain.Repositories;
 using MediatR;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using BuildingBlocks.Models;
+using Modules.Classroom.Contracts;
 
 namespace Modules.Student.Application.Queries.GetListStudent
 {
     public class GetListStudentQueryHandler : IRequestHandler<GetListStudentQuery, PagedResult<GetListStudentQueryResult>>
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IClassroomQueries _classrooms;
 
-        public GetListStudentQueryHandler(IUnitOfWork unitOfWork) 
+        public GetListStudentQueryHandler(IUnitOfWork unitOfWork, IClassroomQueries classrooms)
         {
             _unitOfWork = unitOfWork;
+            _classrooms = classrooms;
         }
 
         public async Task<PagedResult<GetListStudentQueryResult>> Handle(GetListStudentQuery request, CancellationToken cancellationToken)
@@ -22,33 +23,14 @@ namespace Modules.Student.Application.Queries.GetListStudent
                 .OrderByDescending(x => x.CreatedDate)
                 .AsQueryable();
 
-            // TODO: Non-full access student restriction logic commented out for future implementation
-            // if (!request.IsFullAccess && request.CurrentUserId.HasValue && request.CurrentUserId.Value != Guid.Empty)
-            // {
-            //     var teacherId = request.CurrentUserId.Value;
-            // 
-            //     var studentIdsFromEnrolment = await _unitOfWork.StudentClasses
-            //         .GetListByCondition(sc => sc.IsActive && sc.TeacherId == teacherId)
-            //         .Select(sc => sc.StudentId)
-            //         .ToListAsync(cancellationToken);
-            // 
-            //     var classIdsFromClassrooms = await _unitOfWork.Classrooms
-            //         .GetListByCondition(c => c.IsActive && c.TeacherId == teacherId)
-            //         .Select(c => c.Id)
-            //         .ToListAsync(cancellationToken);
-            // 
-            //     var studentIdsFromClasses = await _unitOfWork.StudentClasses
-            //         .GetListByCondition(sc => sc.IsActive && classIdsFromClassrooms.Contains(sc.ClassId))
-            //         .Select(sc => sc.StudentId)
-            //         .ToListAsync(cancellationToken);
-            // 
-            //     var allowedStudentIds = studentIdsFromEnrolment
-            //         .Concat(studentIdsFromClasses)
-            //         .Distinct()
-            //         .ToList();
-            // 
-            //     query = query.Where(x => allowedStudentIds.Contains(x.Id));
-            // }
+            var scope = request.Scope.Narrow(request.OrgUnitId);
+            var classInScope = request.ClassroomId is { } classId && classId != Guid.Empty
+                && await _classrooms.FindAsync(classId, cancellationToken) is { } room && request.Scope.Includes(room.OrgUnitId);
+            if (!scope.IsAll && !classInScope)
+            {
+                var centers = scope.Units.ToList();
+                query = query.Where(x => x.OrgUnitId != null && centers.Contains(x.OrgUnitId.Value));
+            }
 
             if (request.IsActive.HasValue)
             {
@@ -93,6 +75,7 @@ namespace Modules.Student.Application.Queries.GetListStudent
                     Grade = s.Grade,
                     Review = s.Review,
                     IsActive = s.IsActive,
+                    OrgUnitId = s.OrgUnitId,
                     ClassroomIds = classIdsByStudent.TryGetValue(s.Id, out var ids) ? ids : new List<Guid>()
                 }).ToList(),
                 Page = page,

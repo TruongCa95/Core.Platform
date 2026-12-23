@@ -38,7 +38,8 @@ public sealed class AuthServiceContextSource : IAuthorizationContextSource
         [property: JsonPropertyName("userActive")] bool UserActive,
         [property: JsonPropertyName("tenantActive")] bool TenantActive,
         [property: JsonPropertyName("permissions")] string[]? Permissions,
-        [property: JsonPropertyName("roles")] string[]? Roles);
+        [property: JsonPropertyName("roles")] string[]? Roles,
+        [property: JsonPropertyName("unitPermissions")] Dictionary<string, string[]>? UnitPermissions);
 
     public async Task<long> GetTenantVersionAsync(string tenantId, CancellationToken cancellationToken)
     {
@@ -72,7 +73,25 @@ public sealed class AuthServiceContextSource : IAuthorizationContextSource
         return new AuthorizationContextSnapshot(
             body.TenantId, body.UserId, body.Version, body.UserActive, body.TenantActive,
             new HashSet<string>(body.Permissions ?? Array.Empty<string>(), StringComparer.Ordinal),
-            body.Roles ?? Array.Empty<string>());
+            body.Roles ?? Array.Empty<string>(),
+            UnitsOf(body.UnitPermissions));
+    }
+
+    /// <summary>
+    /// Roles held in one unit (HR extension). Absent from an Auth service without units: then nothing is held in a
+    /// unit, which is the behaviour before units. A key that is not a unit id is refused as a malformed answer.
+    /// </summary>
+    private static IReadOnlyDictionary<Guid, IReadOnlySet<string>> UnitsOf(Dictionary<string, string[]>? centers)
+    {
+        if (centers == null || centers.Count == 0) return AuthorizationContextSnapshot.NoUnits;
+        var result = new Dictionary<Guid, IReadOnlySet<string>>();
+        foreach (var (key, codes) in centers)
+        {
+            if (!Guid.TryParse(key, out var orgUnitId))
+                throw new InvalidOperationException("The context response names an invalid center.");
+            result[orgUnitId] = new HashSet<string>(codes ?? Array.Empty<string>(), StringComparer.Ordinal);
+        }
+        return result;
     }
 
     /// <summary>Sends with the service token; a 401 (e.g. the Auth service rotated its key) retries once with a new token.</summary>

@@ -31,7 +31,6 @@ namespace Infrastructure
 
             services.AddDbContext<MySqlDBContext>(options =>
                 options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
-            services.AddScoped<ITenantInitializer, TenantInitializer>();
 
             services.AddScoped<IRepository<TimeSheet>, Repository<TimeSheet>>();
             services.AddScoped<IRepository<Students>, Repository<Students>>();

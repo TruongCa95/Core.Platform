@@ -18,17 +18,45 @@ announcements | TenantId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
 announcements | Title | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 announcements | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 announcements | UpdatedDate | datetime(6) | NO | <null> |  | 
+auditentries | Action | varchar(40) | NO | <null> |  | utf8mb4_0900_ai_ci
+auditentries | ActorName | varchar(150) | NO | <null> |  | utf8mb4_0900_ai_ci
+auditentries | ActorUserId | char(36) | YES | <null> |  | ascii_general_ci
+auditentries | After | varchar(2000) | YES | <null> |  | utf8mb4_0900_ai_ci
+auditentries | Before | varchar(2000) | YES | <null> |  | utf8mb4_0900_ai_ci
+auditentries | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+auditentries | CreatedDate | datetime(6) | NO | <null> |  | 
+auditentries | EntityKey | varchar(100) | YES | <null> |  | utf8mb4_0900_ai_ci
+auditentries | EntityType | varchar(60) | NO | <null> |  | utf8mb4_0900_ai_ci
+auditentries | IX_AuditEntries_TenantId_EntityType_EntityKey | 1 | TenantId,EntityType,EntityKey
+auditentries | IX_AuditEntries_TenantId_Module_OccurredAtUtc | 1 | TenantId,Module,OccurredAtUtc
+auditentries | IX_AuditEntries_TenantId_OccurredAtUtc | 1 | TenantId,OccurredAtUtc
+auditentries | IX_AuditEntries_TenantId_SubjectEmployeeId | 1 | TenantId,SubjectEmployeeId
+auditentries | Id | char(36) | NO | <null> |  | ascii_general_ci
+auditentries | IsActive | tinyint(1) | NO | <null> |  | 
+auditentries | Module | varchar(50) | NO | <null> |  | utf8mb4_0900_ai_ci
+auditentries | OccurredAtUtc | datetime(6) | NO | <null> |  | 
+auditentries | OrgUnitId | char(36) | YES | <null> |  | ascii_general_ci
+auditentries | PRIMARY | 0 | Id
+auditentries | Reason | varchar(500) | YES | <null> |  | utf8mb4_0900_ai_ci
+auditentries | SubjectEmployeeId | char(36) | YES | <null> |  | ascii_general_ci
+auditentries | Summary | varchar(500) | NO | <null> |  | utf8mb4_0900_ai_ci
+auditentries | TenantId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
+auditentries | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+auditentries | UpdatedDate | datetime(6) | NO | <null> |  | 
 classrooms | Allowance | decimal(65,30) | NO | 0.000000000000000000000000000000 |  | 
 classrooms | ClassCode | varchar(25) | NO | <null> |  | utf8mb4_0900_ai_ci
 classrooms | ClassName | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 classrooms | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 classrooms | CreatedDate | datetime(6) | NO | <null> |  | 
+classrooms | DeliveryMode | int | NO | 1 |  | 
 classrooms | IX_ClassRooms_TenantId_ClassCode | 0 | TenantId,ClassCode
+classrooms | IX_ClassRooms_TenantId_OrgUnitId | 1 | TenantId,OrgUnitId
 classrooms | Id | char(36) | NO | <null> |  | ascii_general_ci
 classrooms | IsActive | tinyint(1) | NO | <null> |  | 
 classrooms | Level | int | NO | 0 |  | 
 classrooms | Location | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 classrooms | NumberOfStudent | int | NO | <null> |  | 
+classrooms | OrgUnitId | char(36) | YES | <null> |  | ascii_general_ci
 classrooms | PRIMARY | 0 | Id
 classrooms | Status | int | NO | 0 |  | 
 classrooms | TeacherId | char(36) | NO | <null> |  | utf8mb4_0900_ai_ci
@@ -53,6 +81,40 @@ classroomtimesheets | TenantId | varchar(64) | NO |  |  | utf8mb4_0900_ai_ci
 classroomtimesheets | TimeSheetId | char(36) | YES | <null> |  | ascii_general_ci
 classroomtimesheets | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 classroomtimesheets | UpdatedDate | datetime(6) | NO | <null> |  | 
+employeeassignments | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+employeeassignments | CreatedDate | datetime(6) | NO | <null> |  | 
+employeeassignments | EffectiveFrom | date | NO | <null> |  | 
+employeeassignments | EffectiveTo | date | YES | <null> |  | 
+employeeassignments | EmployeeId | char(36) | NO | <null> |  | ascii_general_ci
+employeeassignments | FK_EmployeeAssignments_Employees_EmployeeId | EmployeeId | employees | Id | RESTRICT
+employeeassignments | FK_EmployeeAssignments_Positions_PositionId | PositionId | positions | Id | RESTRICT
+employeeassignments | IX_EmployeeAssignments_EmployeeId | 1 | EmployeeId
+employeeassignments | IX_EmployeeAssignments_PositionId | 1 | PositionId
+employeeassignments | IX_EmployeeAssignments_TenantId_OrgUnitId_EffectiveFrom | 1 | TenantId,OrgUnitId,EffectiveFrom
+employeeassignments | Id | char(36) | NO | <null> |  | ascii_general_ci
+employeeassignments | IsActive | tinyint(1) | NO | <null> |  | 
+employeeassignments | Note | varchar(500) | YES | <null> |  | utf8mb4_0900_ai_ci
+employeeassignments | OrgUnitId | char(36) | NO | <null> |  | ascii_general_ci
+employeeassignments | PRIMARY | 0 | Id
+employeeassignments | PositionId | char(36) | NO | <null> |  | ascii_general_ci
+employeeassignments | TenantId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
+employeeassignments | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+employeeassignments | UpdatedDate | datetime(6) | NO | <null> |  | 
+employees | Code | varchar(30) | NO | <null> |  | utf8mb4_0900_ai_ci
+employees | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+employees | CreatedDate | datetime(6) | NO | <null> |  | 
+employees | FullName | varchar(150) | NO | <null> |  | utf8mb4_0900_ai_ci
+employees | IX_Employees_TenantId_Code | 0 | TenantId,Code
+employees | IX_Employees_TenantId_UserId | 0 | TenantId,UserId
+employees | Id | char(36) | NO | <null> |  | ascii_general_ci
+employees | IsActive | tinyint(1) | NO | <null> |  | 
+employees | Note | varchar(500) | YES | <null> |  | utf8mb4_0900_ai_ci
+employees | PRIMARY | 0 | Id
+employees | Status | int | NO | <null> |  | 
+employees | TenantId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
+employees | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+employees | UpdatedDate | datetime(6) | NO | <null> |  | 
+employees | UserId | char(36) | YES | <null> |  | ascii_general_ci
 kpichangerequests | ClassroomId | char(36) | NO | <null> |  | ascii_general_ci
 kpichangerequests | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 kpichangerequests | CreatedDate | datetime(6) | NO | <null> |  | 
@@ -115,6 +177,8 @@ notifications | Message | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 notifications | Month | int | YES | <null> |  | 
 notifications | PRIMARY | 0 | Id
 notifications | RecipientUserId | char(36) | NO | <null> |  | ascii_general_ci
+notifications | TargetQuery | varchar(300) | YES | <null> |  | utf8mb4_0900_ai_ci
+notifications | TargetRoute | varchar(100) | YES | <null> |  | utf8mb4_0900_ai_ci
 notifications | TeacherId | char(36) | YES | <null> |  | ascii_general_ci
 notifications | TenantId | varchar(64) | NO |  |  | utf8mb4_0900_ai_ci
 notifications | Title | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
@@ -141,6 +205,19 @@ payrolladjustments | TenantId | varchar(64) | NO |  |  | utf8mb4_0900_ai_ci
 payrolladjustments | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 payrolladjustments | UpdatedDate | datetime(6) | NO | <null> |  | 
 payrolladjustments | Year | int | NO | <null> |  | 
+positions | Code | varchar(30) | NO | <null> |  | utf8mb4_0900_ai_ci
+positions | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+positions | CreatedDate | datetime(6) | NO | <null> |  | 
+positions | DisplayOrder | int | NO | <null> |  | 
+positions | IX_Positions_TenantId_Code | 0 | TenantId,Code
+positions | Id | char(36) | NO | <null> |  | ascii_general_ci
+positions | IsActive | tinyint(1) | NO | <null> |  | 
+positions | IsTeaching | tinyint(1) | NO | <null> |  | 
+positions | Name | varchar(100) | NO | <null> |  | utf8mb4_0900_ai_ci
+positions | PRIMARY | 0 | Id
+positions | TenantId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
+positions | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+positions | UpdatedDate | datetime(6) | NO | <null> |  | 
 salaryrooms | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 salaryrooms | CreatedDate | datetime(6) | NO | <null> |  | 
 salaryrooms | Id | char(36) | NO | <null> |  | ascii_general_ci
@@ -170,9 +247,11 @@ studentclasses | UpdatedDate | datetime(6) | NO | <null> |  |
 students | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 students | CreatedDate | datetime(6) | NO | <null> |  | 
 students | Grade | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+students | IX_Students_TenantId_OrgUnitId | 1 | TenantId,OrgUnitId
 students | Id | char(36) | NO | <null> |  | ascii_general_ci
 students | IsActive | tinyint(1) | NO | <null> |  | 
 students | Name | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+students | OrgUnitId | char(36) | YES | <null> |  | ascii_general_ci
 students | PRIMARY | 0 | Id
 students | Review | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 students | TenantId | varchar(64) | NO |  |  | utf8mb4_0900_ai_ci
@@ -264,3 +343,89 @@ timesheetsubmissions | TenantId | varchar(64) | NO |  |  | utf8mb4_0900_ai_ci
 timesheetsubmissions | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 timesheetsubmissions | UpdatedDate | datetime(6) | NO | <null> |  | 
 timesheetsubmissions | Year | int | NO | <null> |  | 
+workconflictreviews | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+workconflictreviews | CreatedDate | datetime(6) | NO | <null> |  | 
+workconflictreviews | IX_WorkConflictReviews_TenantId_WorkSourceKey_TeachingScheduleId | 0 | TenantId,WorkSourceKey,TeachingScheduleId
+workconflictreviews | Id | char(36) | NO | <null> |  | ascii_general_ci
+workconflictreviews | IsActive | tinyint(1) | NO | <null> |  | 
+workconflictreviews | Note | varchar(500) | YES | <null> |  | utf8mb4_0900_ai_ci
+workconflictreviews | OrgUnitId | char(36) | NO | <null> |  | ascii_general_ci
+workconflictreviews | PRIMARY | 0 | Id
+workconflictreviews | ReviewedAtUtc | datetime(6) | NO | <null> |  | 
+workconflictreviews | ReviewedBy | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
+workconflictreviews | TeachingScheduleId | char(36) | NO | <null> |  | ascii_general_ci
+workconflictreviews | TenantId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
+workconflictreviews | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+workconflictreviews | UpdatedDate | datetime(6) | NO | <null> |  | 
+workconflictreviews | WorkSourceKey | varchar(100) | NO | <null> |  | utf8mb4_0900_ai_ci
+workscheduleentries | BreakMinutes | int | NO | <null> |  | 
+workscheduleentries | CancelReason | varchar(500) | YES | <null> |  | utf8mb4_0900_ai_ci
+workscheduleentries | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+workscheduleentries | CreatedDate | datetime(6) | NO | <null> |  | 
+workscheduleentries | EmployeeId | char(36) | NO | <null> |  | ascii_general_ci
+workscheduleentries | EndTime | time | NO | <null> |  | 
+workscheduleentries | IX_WorkScheduleEntries_TenantId_EmployeeId_WorkDate | 1 | TenantId,EmployeeId,WorkDate
+workscheduleentries | IX_WorkScheduleEntries_TenantId_OrgUnitId_WorkDate | 1 | TenantId,OrgUnitId,WorkDate
+workscheduleentries | IX_WorkScheduleEntries_TenantId_SourceKey | 0 | TenantId,SourceKey
+workscheduleentries | Id | char(36) | NO | <null> |  | ascii_general_ci
+workscheduleentries | IsActive | tinyint(1) | NO | <null> |  | 
+workscheduleentries | Note | varchar(500) | YES | <null> |  | utf8mb4_0900_ai_ci
+workscheduleentries | OrgUnitId | char(36) | NO | <null> |  | ascii_general_ci
+workscheduleentries | Origin | int | NO | <null> |  | 
+workscheduleentries | PRIMARY | 0 | Id
+workscheduleentries | PositionId | char(36) | NO | <null> |  | ascii_general_ci
+workscheduleentries | RuleId | char(36) | YES | <null> |  | ascii_general_ci
+workscheduleentries | ShiftName | varchar(100) | NO | <null> |  | utf8mb4_0900_ai_ci
+workscheduleentries | SourceKey | varchar(100) | NO | <null> |  | utf8mb4_0900_ai_ci
+workscheduleentries | StartTime | time | NO | <null> |  | 
+workscheduleentries | Status | int | NO | <null> |  | 
+workscheduleentries | SubstitutedFromEmployeeId | char(36) | YES | <null> |  | ascii_general_ci
+workscheduleentries | TenantId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
+workscheduleentries | TimeZoneId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
+workscheduleentries | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+workscheduleentries | UpdatedDate | datetime(6) | NO | <null> |  | 
+workscheduleentries | WorkDate | date | NO | <null> |  | 
+workscheduleentries | WorkShiftId | char(36) | YES | <null> |  | ascii_general_ci
+workschedulerules | BreakMinutes | int | NO | <null> |  | 
+workschedulerules | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+workschedulerules | CreatedDate | datetime(6) | NO | <null> |  | 
+workschedulerules | DaysOfWeek | int | NO | <null> |  | 
+workschedulerules | EffectiveFrom | date | NO | <null> |  | 
+workschedulerules | EffectiveTo | date | YES | <null> |  | 
+workschedulerules | EmployeeId | char(36) | NO | <null> |  | ascii_general_ci
+workschedulerules | EndTime | time | NO | <null> |  | 
+workschedulerules | IX_WorkScheduleRules_TenantId_EmployeeId_EffectiveFrom | 1 | TenantId,EmployeeId,EffectiveFrom
+workschedulerules | IX_WorkScheduleRules_TenantId_OrgUnitId | 1 | TenantId,OrgUnitId
+workschedulerules | Id | char(36) | NO | <null> |  | ascii_general_ci
+workschedulerules | IsActive | tinyint(1) | NO | <null> |  | 
+workschedulerules | Note | varchar(500) | YES | <null> |  | utf8mb4_0900_ai_ci
+workschedulerules | OrgUnitId | char(36) | NO | <null> |  | ascii_general_ci
+workschedulerules | PRIMARY | 0 | Id
+workschedulerules | PositionId | char(36) | NO | <null> |  | ascii_general_ci
+workschedulerules | ShiftName | varchar(100) | NO | <null> |  | utf8mb4_0900_ai_ci
+workschedulerules | StartTime | time | NO | <null> |  | 
+workschedulerules | TenantId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
+workschedulerules | TimeZoneId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
+workschedulerules | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+workschedulerules | UpdatedDate | datetime(6) | NO | <null> |  | 
+workschedulerules | Version | int | NO | <null> |  | 
+workschedulerules | WorkShiftId | char(36) | YES | <null> |  | ascii_general_ci
+workshifts | BreakMinutes | int | NO | <null> |  | 
+workshifts | Code | varchar(30) | NO | <null> |  | utf8mb4_0900_ai_ci
+workshifts | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+workshifts | CreatedDate | datetime(6) | NO | <null> |  | 
+workshifts | EndTime | time | NO | <null> |  | 
+workshifts | IX_WorkShifts_TenantId_Code | 0 | TenantId,Code
+workshifts | IX_WorkShifts_TenantId_OrgUnitId | 1 | TenantId,OrgUnitId
+workshifts | Id | char(36) | NO | <null> |  | ascii_general_ci
+workshifts | IsActive | tinyint(1) | NO | <null> |  | 
+workshifts | Name | varchar(100) | NO | <null> |  | utf8mb4_0900_ai_ci
+workshifts | OrgUnitId | char(36) | YES | <null> |  | ascii_general_ci
+workshifts | PRIMARY | 0 | Id
+workshifts | StartTime | time | NO | <null> |  | 
+workshifts | TenantId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
+workshifts | TimeZoneId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
+workshifts | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+workshifts | UpdatedDate | datetime(6) | NO | <null> |  | 
+workshifts | ValidFrom | date | YES | <null> |  | 
+workshifts | ValidTo | date | YES | <null> |  | 

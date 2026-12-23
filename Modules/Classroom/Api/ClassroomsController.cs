@@ -1,6 +1,7 @@
 using Modules.Classroom.Authorization;
 using BuildingBlocks.Security;
 using BuildingBlocks.Models;
+using Domain.Enums;
 using Infrastructure.Command;
 using Infrastructure.Query;
 using Microsoft.AspNetCore.Mvc;
@@ -38,13 +39,17 @@ namespace Modules.Classroom.Api
         public async Task<ActionResult<PagedResult<GetListClassroomQueryResult>>> GetClassrooms(
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20,
-            [FromQuery] string? search = null)
+            [FromQuery] string? search = null,
+            [FromQuery] Guid? orgUnitId = null,
+            [FromQuery] DeliveryModeEnums? deliveryMode = null)
         {
             var result = await _query.Send(new GetListClassroomQuery
             {
                 Page = page,
                 PageSize = pageSize,
-                Search = search
+                Search = search,
+                OrgUnitId = orgUnitId,
+                DeliveryMode = deliveryMode
             });
             if (result == null || !result.Items.Any())
             {

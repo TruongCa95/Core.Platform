@@ -15,7 +15,7 @@ namespace Modules.Student.Application.Commands.DeleteStudent
         public async Task<bool> Handle(DeleteStudentByIdCommand request, CancellationToken cancellationToken)
         {
             var student = await _unitOfWork.Students.GetOne(x => x.IsActive && x.Id == request.Id);
-            if (student == null)
+            if (student == null || !request.Scope.Includes(student.OrgUnitId))
             {
                 return false;
             }

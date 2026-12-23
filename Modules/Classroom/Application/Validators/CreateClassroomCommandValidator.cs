@@ -1,5 +1,6 @@
 using FluentValidation;
 using Modules.Classroom.Application.Commands.CreateClassroom;
+using Modules.Classroom.Application.Messages;
 
 namespace Modules.Classroom.Application.Validators
 {
@@ -8,25 +9,32 @@ namespace Modules.Classroom.Application.Validators
         public CreateClassroomCommandValidator()
         {
             RuleFor(x => x.ClassCode)
-                .NotEmpty().WithMessage("Class code is required.")
-                .MaximumLength(50).WithMessage("Class code cannot exceed 50 characters.");
+                .NotEmpty().WithMessage(ClassroomMessages.CodeRequired)
+                .MaximumLength(50).WithMessage(ClassroomMessages.CodeTooLong);
 
             RuleFor(x => x.ClassName)
-                .NotEmpty().WithMessage("Class name is required.")
-                .MaximumLength(100).WithMessage("Class name cannot exceed 100 characters.");
+                .NotEmpty().WithMessage(ClassroomMessages.NameRequired)
+                .MaximumLength(100).WithMessage(ClassroomMessages.NameTooLong);
 
             RuleFor(x => x.Location)
-                .NotEmpty().WithMessage("Location is required.")
-                .MaximumLength(100).WithMessage("Location cannot exceed 100 characters.");
+                .NotEmpty().WithMessage(ClassroomMessages.LocationRequired)
+                .MaximumLength(100).WithMessage(ClassroomMessages.LocationTooLong);
 
             RuleFor(x => x.NumberOfStudent)
-                .GreaterThan(0).WithMessage("Number of students must be greater than 0.");
+                .GreaterThan(0).WithMessage(ClassroomMessages.StudentsPositive);
 
             RuleFor(x => x.Level)
-                .IsInEnum().WithMessage("Invalid level.");
+                .IsInEnum().WithMessage(ClassroomMessages.LevelInvalid);
 
             RuleFor(x => x.Status)
-                .IsInEnum().WithMessage("Invalid status.");
+                .IsInEnum().WithMessage(ClassroomMessages.StatusInvalid);
+
+            // A new class always belongs to a unit (HR extension, Phase 1).
+            RuleFor(x => x.OrgUnitId)
+                .NotEmpty().WithMessage(ClassroomMessages.OrgUnitRequired);
+
+            RuleFor(x => x.DeliveryMode)
+                .IsInEnum().WithMessage(ClassroomMessages.DeliveryModeInvalid);
         }
     }
 }

@@ -19,6 +19,9 @@ The rule is checked by `Tests/TimeSheetManagement.Tests/Architecture/ModuleBound
 | Student | `Students`, `StudentClasses` (enrolments) |
 | Timesheet | `TimeSheets`, `ClassRoomTimeSheets`, `TimesheetReviews`, `TimeSheetSchedules`, `TimesheetPeriods`, `TimesheetSubmissions` |
 | Payroll | `Salaries`, `KPICriterias`, `KPIScales`, `TeacherClassMonthlyKPIs`, `TaxContractTypes`, `TaxRules`, `TeacherTaxProfiles`, `PayrollPayments`, `RevenueEntries`, `KpiChangeRequests`, `PayrollAdjustments` |
+| Organization | `Positions`, `Employees`, `EmployeeAssignments` |
+| WorkSchedule | `WorkShifts`, `WorkScheduleRules`, `WorkScheduleEntries`, `WorkConflictReviews` |
+| Audit | `AuditEntries` |
 | Notification | `Notifications`, `Announcements` |
 
 Users, roles and permissions belong to the auth service. Core reads them only through `IUserDirectory`, implemented by
@@ -32,7 +35,10 @@ database can be split off without changes here.
 Timesheet ──> Classroom
 Timesheet ──> Payroll ──> Classroom
 Timesheet ──> Student ──> Classroom
-Classroom, Notification: no module references
+Timesheet ──> Organization   (Organization references no module; Timesheet implements its ports ITeachingHistorySource, ITimesheetUserSource)
+Audit ──> Organization   (Audit reads who has a login through IEmployeeAssignmentSource; every other module records changes through IAuditTrail in BuildingBlocks and never references Audit)
+Timesheet ──> WorkSchedule ──> Organization   (WorkSchedule reads staff through IEmployeeAssignmentSource; Timesheet implements ITeachingScheduleSource to flag overlaps with teaching)
+Classroom, Organization, Notification: no module references
 ```
 
 So a module cannot simply call a module that depends on it. Where the data flows "against" the references, the

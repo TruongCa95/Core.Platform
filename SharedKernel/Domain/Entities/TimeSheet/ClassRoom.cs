@@ -20,5 +20,14 @@ namespace Domain.Entities.TimeSheet
         public decimal Allowance { get; set; } = 0;
 
         public Guid? TeacherId { get; set; }
+
+        /// <summary>
+        /// The unit the class belongs to (HR extension, Phase 1; a unit id of the Auth service, no foreign key).
+        /// Its schedules, sessions and KPI belong to the same unit. Null only for classes not assigned yet: those are
+        /// visible to tenant-wide users only.
+        /// </summary>
+        public Guid? OrgUnitId { get; set; }
+
+        public DeliveryModeEnums DeliveryMode { get; set; } = DeliveryModeEnums.AtCenter;
     }
 }

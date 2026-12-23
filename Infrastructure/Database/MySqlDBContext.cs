@@ -1,6 +1,10 @@
 using BuildingBlocks.Models;
+using Domain.Entities.Organization;
 using Domain.Entities.Payroll;
 using Domain.Entities.TimeSheet;
+using Domain.Entities.Audit;
+using Domain.Entities.WorkSchedule;
+using Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Database
@@ -70,6 +74,22 @@ namespace Infrastructure.Database
 
         public DbSet<RevenueEntry> RevenueEntries { get; set; }
 
+        public DbSet<Position> Positions { get; set; }
+
+        public DbSet<Employee> Employees { get; set; }
+
+        public DbSet<EmployeeAssignment> EmployeeAssignments { get; set; }
+
+        public DbSet<WorkShift> WorkShifts { get; set; }
+
+        public DbSet<WorkScheduleRule> WorkScheduleRules { get; set; }
+
+        public DbSet<WorkScheduleEntry> WorkScheduleEntries { get; set; }
+
+        public DbSet<AuditEntry> AuditEntries { get; set; }
+
+        public DbSet<WorkConflictReview> WorkConflictReviews { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             // Indexes backing the list/filter queries (timesheet by date, schedules by date/teacher/classroom).
@@ -102,6 +122,8 @@ namespace Infrastructure.Database
             modelBuilder.Entity<TimesheetPeriod>().HasIndex(e => new { e.TenantId, e.Year, e.Month }).IsUnique();
             modelBuilder.Entity<TimesheetSubmission>().HasIndex(e => new { e.TeacherId, e.Year, e.Month }).IsUnique();
             modelBuilder.Entity<AppNotification>().HasIndex(e => new { e.RecipientUserId, e.IsRead });
+            modelBuilder.Entity<AppNotification>().Property(e => e.TargetRoute).HasMaxLength(100);
+            modelBuilder.Entity<AppNotification>().Property(e => e.TargetQuery).HasMaxLength(300);
             modelBuilder.Entity<AppNotification>().HasIndex(e => e.AnnouncementId);
             modelBuilder.Entity<Announcement>().HasIndex(e => e.TenantId);
 
@@ -173,6 +195,103 @@ namespace Infrastructure.Database
 
             // Phase 4: names of tenant-scoped uniqueness (a class code, a tax code, a month's lock are unique per tenant).
             modelBuilder.Entity<ClassRoom>().HasIndex(e => new { e.TenantId, e.ClassCode }).IsUnique();
+
+            // HR extension, Phase 1: units (ids of the Auth service), employees, positions and their assignments.
+            modelBuilder.Entity<ClassRoom>().HasIndex(e => new { e.TenantId, e.OrgUnitId });
+            modelBuilder.Entity<ClassRoom>().Property(e => e.DeliveryMode).HasDefaultValue(DeliveryModeEnums.AtCenter);
+            modelBuilder.Entity<Students>().HasIndex(e => new { e.TenantId, e.OrgUnitId });
+            modelBuilder.Entity<Position>(entity =>
+            {
+                entity.Property(e => e.Code).HasMaxLength(30);
+                entity.Property(e => e.Name).HasMaxLength(100);
+                entity.HasIndex(e => new { e.TenantId, e.Code }).IsUnique();
+            });
+            modelBuilder.Entity<Employee>(entity =>
+            {
+                entity.Property(e => e.Code).HasMaxLength(30);
+                entity.Property(e => e.FullName).HasMaxLength(150);
+                entity.Property(e => e.Note).HasMaxLength(500);
+                entity.HasIndex(e => new { e.TenantId, e.Code }).IsUnique();
+                // A login belongs to at most one employee of the tenant (NULL, no login, may repeat).
+                entity.HasIndex(e => new { e.TenantId, e.UserId }).IsUnique();
+            });
+            modelBuilder.Entity<EmployeeAssignment>(entity =>
+            {
+                entity.Property(e => e.EffectiveFrom).HasColumnType("date");
+                entity.Property(e => e.EffectiveTo).HasColumnType("date");
+                entity.Property(e => e.Note).HasMaxLength(500);
+                entity.HasIndex(e => new { e.TenantId, e.OrgUnitId, e.EffectiveFrom });
+                entity.HasIndex(e => e.EmployeeId);
+                entity.HasOne<Employee>().WithMany().HasForeignKey(e => e.EmployeeId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Position>().WithMany().HasForeignKey(e => e.PositionId).OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // HR extension, Phase 2: shifts, weekly rules, stored exceptions and one-off shifts, audit trail, reviewed overlaps.
+            // No foreign keys: employees, positions and units belong to other modules (or to the Auth service), so the
+            // handlers check them; this also keeps the module movable.
+            modelBuilder.Entity<WorkShift>(entity =>
+            {
+                entity.Property(e => e.Code).HasMaxLength(30);
+                entity.Property(e => e.Name).HasMaxLength(100);
+                entity.Property(e => e.TimeZoneId).HasMaxLength(64);
+                entity.Property(e => e.StartTime).HasColumnType("time");
+                entity.Property(e => e.EndTime).HasColumnType("time");
+                entity.Property(e => e.ValidFrom).HasColumnType("date");
+                entity.Property(e => e.ValidTo).HasColumnType("date");
+                entity.HasIndex(e => new { e.TenantId, e.Code }).IsUnique();
+                entity.HasIndex(e => new { e.TenantId, e.OrgUnitId });
+            });
+            modelBuilder.Entity<WorkScheduleRule>(entity =>
+            {
+                entity.Property(e => e.ShiftName).HasMaxLength(100);
+                entity.Property(e => e.TimeZoneId).HasMaxLength(64);
+                entity.Property(e => e.StartTime).HasColumnType("time");
+                entity.Property(e => e.EndTime).HasColumnType("time");
+                entity.Property(e => e.EffectiveFrom).HasColumnType("date");
+                entity.Property(e => e.EffectiveTo).HasColumnType("date");
+                entity.Property(e => e.Note).HasMaxLength(500);
+                // Optimistic concurrency: the handler raises Version, a second editor of the same version loses (409).
+                entity.Property(e => e.Version).IsConcurrencyToken();
+                entity.HasIndex(e => new { e.TenantId, e.EmployeeId, e.EffectiveFrom });
+                entity.HasIndex(e => new { e.TenantId, e.OrgUnitId });
+            });
+            modelBuilder.Entity<WorkScheduleEntry>(entity =>
+            {
+                entity.Property(e => e.SourceKey).HasMaxLength(100);
+                entity.Property(e => e.ShiftName).HasMaxLength(100);
+                entity.Property(e => e.TimeZoneId).HasMaxLength(64);
+                entity.Property(e => e.StartTime).HasColumnType("time");
+                entity.Property(e => e.EndTime).HasColumnType("time");
+                entity.Property(e => e.WorkDate).HasColumnType("date");
+                entity.Property(e => e.CancelReason).HasMaxLength(500);
+                entity.Property(e => e.Note).HasMaxLength(500);
+                entity.HasIndex(e => new { e.TenantId, e.SourceKey }).IsUnique();
+                entity.HasIndex(e => new { e.TenantId, e.EmployeeId, e.WorkDate });
+                entity.HasIndex(e => new { e.TenantId, e.OrgUnitId, e.WorkDate });
+            });
+            modelBuilder.Entity<AuditEntry>(entity =>
+            {
+                entity.Property(e => e.ActorName).HasMaxLength(150);
+                entity.Property(e => e.Module).HasMaxLength(50);
+                entity.Property(e => e.EntityType).HasMaxLength(60);
+                entity.Property(e => e.EntityKey).HasMaxLength(100);
+                entity.Property(e => e.Action).HasMaxLength(40);
+                entity.Property(e => e.Summary).HasMaxLength(500);
+                entity.Property(e => e.Before).HasMaxLength(2000);
+                entity.Property(e => e.After).HasMaxLength(2000);
+                entity.Property(e => e.Reason).HasMaxLength(500);
+                entity.HasIndex(e => new { e.TenantId, e.OccurredAtUtc });
+                entity.HasIndex(e => new { e.TenantId, e.Module, e.OccurredAtUtc });
+                entity.HasIndex(e => new { e.TenantId, e.EntityType, e.EntityKey });
+                entity.HasIndex(e => new { e.TenantId, e.SubjectEmployeeId });
+            });
+            modelBuilder.Entity<WorkConflictReview>(entity =>
+            {
+                entity.Property(e => e.WorkSourceKey).HasMaxLength(100);
+                entity.Property(e => e.ReviewedBy).HasMaxLength(64);
+                entity.Property(e => e.Note).HasMaxLength(500);
+                entity.HasIndex(e => new { e.TenantId, e.WorkSourceKey, e.TeachingScheduleId }).IsUnique();
+            });
 
             // Every tenant-owned row: the TenantId column and the filter that limits queries to the signed-in tenant.
             TenantIsolation.Apply(modelBuilder, this);

@@ -39,7 +39,7 @@ namespace Modules.Timesheet.Application.Commands.UpdateTimesheet
             var after = request.Classrooms != null && request.Classrooms.Any()
                 ? request.Classrooms.Select(c => new TimesheetSessionRef(request.Date, c.ClassroomId, c.TeacherId == Guid.Empty ? null : c.TeacherId)).ToList()
                 : before.Select(s => s with { Date = request.Date }).ToList();
-            await _lockGuard.EnsureCanChangeAsync(before.Concat(after).ToList(), cancellationToken);
+            await _lockGuard.EnsureCanChangeAsync(before.Concat(after).ToList(), cancellationToken, request.Scope);
 
             timesheet.UpdatedDate = DateTime.UtcNow;
             timesheet.Description = request.Description;

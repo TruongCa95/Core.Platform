@@ -1,6 +1,9 @@
 using BuildingBlocks.Persistence;
+using Domain.Entities.Organization;
 using Domain.Entities.Payroll;
 using Domain.Entities.TimeSheet;
+using Domain.Entities.Audit;
+using Domain.Entities.WorkSchedule;
 using Domain.Repositories;
 using Infrastructure.Database;
 
@@ -31,6 +34,14 @@ namespace Infrastructure.Repositories
         private IRepository<RevenueEntry>? _revenueEntryRepository;
         private IRepository<KpiChangeRequest>? _kpiChangeRequestRepository;
         private IRepository<PayrollAdjustment>? _payrollAdjustmentRepository;
+        private IRepository<Position>? _positionRepository;
+        private IRepository<Employee>? _employeeRepository;
+        private IRepository<EmployeeAssignment>? _employeeAssignmentRepository;
+        private IRepository<WorkShift>? _workShiftRepository;
+        private IRepository<WorkScheduleRule>? _workScheduleRuleRepository;
+        private IRepository<WorkScheduleEntry>? _workScheduleEntryRepository;
+        private IRepository<AuditEntry>? _auditEntryRepository;
+        private IRepository<WorkConflictReview>? _workConflictReviewRepository;
         private readonly IReadOnlyList<ICommitCheck> _commitChecks;
         private readonly List<Func<Task>> _afterCommit = new();
 
@@ -165,6 +176,22 @@ namespace Infrastructure.Repositories
         public IRepository<RevenueEntry> RevenueEntries => _revenueEntryRepository ??= new Repository<RevenueEntry>(_context);
         public IRepository<KpiChangeRequest> KpiChangeRequests => _kpiChangeRequestRepository ??= new Repository<KpiChangeRequest>(_context);
         public IRepository<PayrollAdjustment> PayrollAdjustments => _payrollAdjustmentRepository ??= new Repository<PayrollAdjustment>(_context);
+
+        public IRepository<Position> Positions => _positionRepository ??= new Repository<Position>(_context);
+
+        public IRepository<Employee> Employees => _employeeRepository ??= new Repository<Employee>(_context);
+
+        public IRepository<EmployeeAssignment> EmployeeAssignments => _employeeAssignmentRepository ??= new Repository<EmployeeAssignment>(_context);
+
+        public IRepository<WorkShift> WorkShifts => _workShiftRepository ??= new Repository<WorkShift>(_context);
+
+        public IRepository<WorkScheduleRule> WorkScheduleRules => _workScheduleRuleRepository ??= new Repository<WorkScheduleRule>(_context);
+
+        public IRepository<WorkScheduleEntry> WorkScheduleEntries => _workScheduleEntryRepository ??= new Repository<WorkScheduleEntry>(_context);
+
+        public IRepository<AuditEntry> AuditEntries => _auditEntryRepository ??= new Repository<AuditEntry>(_context);
+
+        public IRepository<WorkConflictReview> WorkConflictReviews => _workConflictReviewRepository ??= new Repository<WorkConflictReview>(_context);
 
         public IRepository<Announcement> Announcements => _announcementRepository ??= new Repository<Announcement>(_context);
 

@@ -4,8 +4,15 @@ using Modules.Timesheet.Contracts;
 
 namespace Modules.Timesheet.Application.Commands.CreateTimeSheets
 {
-    public class CreateTimesheetCommand : IRequest<Guid>, BuildingBlocks.Identity.IReferencesUsers
+    public class CreateTimesheetCommand : IRequest<Guid>, BuildingBlocks.Identity.IReferencesUsers, BuildingBlocks.Authorization.Enforcement.IUnitScopedRequest
     {
+        /// <summary>Where the caller may use the write permission (set by the pipeline; HR extension).</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string ScopePermission => Modules.Timesheet.Authorization.TimesheetAuthorizationCatalog.Create;
+
+        [System.Text.Json.Serialization.JsonIgnore]
+        public BuildingBlocks.Authorization.Enforcement.UnitScope Scope { get; set; } = BuildingBlocks.Authorization.Enforcement.UnitScope.None;
+
 
         public string Description { get; set; } = string.Empty;
 

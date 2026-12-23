@@ -4,7 +4,8 @@ namespace BuildingBlocks.Notifications
 {
     public sealed record NotificationMessage(
         string Type, string Title, string Message, int? Year = null, int? Month = null, Guid? TeacherId = null,
-        Guid? AnnouncementId = null, bool SendEmail = true, bool IsHtml = false);
+        Guid? AnnouncementId = null, bool SendEmail = true, bool IsHtml = false,
+        string? TargetRoute = null, string? TargetQuery = null);
 
     /// <summary>Delivers a notification in the app (stored for the bell) and by email (best effort).</summary>
     public interface INotificationService

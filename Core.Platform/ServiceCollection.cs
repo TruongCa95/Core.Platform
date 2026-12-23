@@ -4,6 +4,9 @@ using Modules.Classroom.Infrastructure;
 using Modules.Payroll.Infrastructure;
 using Modules.Student.Infrastructure;
 using Modules.Timesheet.Infrastructure;
+using Modules.Organization.Infrastructure;
+using Modules.Audit.Infrastructure;
+using Modules.WorkSchedule.Infrastructure;
 
 namespace Core.Platform
 {
@@ -22,11 +25,16 @@ namespace Core.Platform
                     typeof(ClassroomModule).Assembly,
                     typeof(TimesheetModule).Assembly,
                     typeof(PayrollModule).Assembly,
-                    typeof(NotificationModule).Assembly
+                    typeof(NotificationModule).Assembly,
+                    typeof(OrganizationModule).Assembly,
+                    typeof(WorkScheduleModule).Assembly,
+                    typeof(AuditModule).Assembly
                 );
                 cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
                 cfg.AddOpenBehavior(typeof(UserContextPipelineBehavior<,>));
                 cfg.AddOpenBehavior(typeof(UserReferenceBehavior<,>));
+                cfg.AddOpenBehavior(typeof(OrgUnitReferenceBehavior<,>));
+                cfg.AddOpenBehavior(typeof(UnitScopeBehavior<,>));
             });
             return services;
         }

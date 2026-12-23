@@ -21,6 +21,8 @@
     <ProjectReference Include="..\Classroom\Classroom.csproj" />
     <ProjectReference Include="..\Payroll\Payroll.csproj" />
     <ProjectReference Include="..\Student\Student.csproj" />
+    <ProjectReference Include="..\Organization\Organization.csproj" />
+    <ProjectReference Include="..\WorkSchedule\WorkSchedule.csproj" />
   </ItemGroup>
 
 </Project>

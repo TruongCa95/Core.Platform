@@ -3,6 +3,7 @@ using Domain.Entities.TimeSheet;
 using Domain.Repositories;
 using MediatR;
 using Modules.Classroom.Contracts;
+using Modules.Timesheet.Application.Services;
 using System.Linq;
 using Modules.Timesheet.Application.Helpers;
 
@@ -12,11 +13,13 @@ namespace Modules.Timesheet.Application.Commands.UpdateTimeSheetSchedule
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IClassroomQueries _classrooms;
+        private readonly IClassUnitScope _unitScope;
 
-        public UpdateTimeSheetScheduleCommandHandler(IUnitOfWork unitOfWork, IClassroomQueries classrooms)
+        public UpdateTimeSheetScheduleCommandHandler(IUnitOfWork unitOfWork, IClassroomQueries classrooms, IClassUnitScope unitScope)
         {
             _unitOfWork = unitOfWork;
             _classrooms = classrooms;
+            _unitScope = unitScope;
         }
 
         public async Task<bool> Handle(UpdateTimeSheetScheduleCommand request, CancellationToken cancellationToken)
@@ -26,6 +29,8 @@ namespace Modules.Timesheet.Application.Commands.UpdateTimeSheetSchedule
             {
                 throw new KeyNotFoundException("Không tìm thấy lịch giảng dạy cần chỉnh sửa.");
             }
+            // The schedule's class and the class it moves to must both be in the caller's unit scope.
+            await _unitScope.EnsureInScopeAsync(request.Scope, new[] { schedule.ClassroomId, request.ClassroomId }, cancellationToken);
 
             // Quy tắc nghiệp vụ: Nếu thời gian đã qua ngày lên lịch (ngày trong quá khứ) thì không cho phép sửa.
             if (schedule.ScheduledDate.Date < VietnamTime.Today)

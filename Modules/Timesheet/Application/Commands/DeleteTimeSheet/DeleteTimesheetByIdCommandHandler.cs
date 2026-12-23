@@ -31,7 +31,7 @@ namespace Modules.Timesheet.Application.Commands.DeleteTimesheet
             // Only the owner of every session (or someone who may change everyone's), in a month still open for the owner.
             await _lockGuard.EnsureCanChangeAsync(relationships.Any()
                 ? relationships.Select(l => new TimesheetSessionRef(timesheet.Date, l.ClassRoomId ?? Guid.Empty, l.TeacherId)).ToList()
-                : new[] { new TimesheetSessionRef(timesheet.Date, Guid.Empty, null) }, cancellationToken);
+                : new[] { new TimesheetSessionRef(timesheet.Date, Guid.Empty, null) }, cancellationToken, request.Scope);
             if (relationships.Any())
             {
                 await _unitOfWork.ClassRoomTimeSheets.DeleteByIdsAsync(relationships.Select(x => x.Id));

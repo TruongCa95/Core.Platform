@@ -25,6 +25,12 @@ namespace Domain.Entities.TimeSheet
         /// <summary>Set when the notification came from an admin announcement; lets the admin recall it.</summary>
         public Guid? AnnouncementId { get; set; }
 
+        /// <summary>Page of the app the bell opens for this notification (a path from the app's own menu), or null.</summary>
+        public string? TargetRoute { get; set; }
+
+        /// <summary>Query string of that page (for example the tab and week), without the leading question mark.</summary>
+        public string? TargetQuery { get; set; }
+
         public bool IsRead { get; set; }
     }
 }

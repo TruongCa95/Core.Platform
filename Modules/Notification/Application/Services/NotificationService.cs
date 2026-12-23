@@ -38,6 +38,8 @@ namespace Modules.Notification.Application.Services
                 Month = message.Month,
                 TeacherId = message.TeacherId,
                 AnnouncementId = message.AnnouncementId,
+                TargetRoute = message.TargetRoute,
+                TargetQuery = message.TargetQuery,
             }).ToList();
             await _unitOfWork.Notifications.AddRangeAsync(rows);
 

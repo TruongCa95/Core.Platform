@@ -24,6 +24,14 @@ namespace Modules.Classroom.Application.Queries.GetListClassroom
                     .OrderByDescending(x => x.CreatedDate)
                     .AsQueryable();
 
+                var scope = request.Scope.Narrow(request.OrgUnitId);
+                if (!scope.IsAll)
+                {
+                    var centers = scope.Units.ToList();
+                    query = query.Where(x => x.OrgUnitId != null && centers.Contains(x.OrgUnitId.Value));
+                }
+                if (request.DeliveryMode is { } mode) query = query.Where(x => x.DeliveryMode == mode);
+
                 if (!string.IsNullOrWhiteSpace(request.Search))
                 {
                     var search = request.Search.Trim();
@@ -47,7 +55,9 @@ namespace Modules.Classroom.Application.Queries.GetListClassroom
                         Level = (int)x.Level,
                         Status = (int)x.Status,
                         Allowance = x.Allowance,
-                        TeacherId = x.TeacherId
+                        TeacherId = x.TeacherId,
+                        OrgUnitId = x.OrgUnitId,
+                        DeliveryMode = (int)x.DeliveryMode
                     }).ToList(),
                     Page = page,
                     PageSize = pageSize,

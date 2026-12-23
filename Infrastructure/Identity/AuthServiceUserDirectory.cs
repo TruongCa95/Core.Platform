@@ -38,6 +38,15 @@ namespace Infrastructure.Identity
             [property: JsonPropertyName("code")] string? Code,
             [property: JsonPropertyName("name")] string? Name);
 
+        private sealed record OrgUnitResponse(
+            [property: JsonPropertyName("id")] Guid Id,
+            [property: JsonPropertyName("code")] string? Code,
+            [property: JsonPropertyName("name")] string? Name,
+            [property: JsonPropertyName("active")] bool Active,
+            [property: JsonPropertyName("parentId")] Guid? ParentId,
+            [property: JsonPropertyName("typeName")] string? TypeName,
+            [property: JsonPropertyName("canOwnData")] bool CanOwnData = false);
+
         public async Task<DirectoryUser?> FindByIdAsync(string tenantId, Guid id, CancellationToken cancellationToken = default)
         {
             using var response = await SendAsync(() => new HttpRequestMessage(HttpMethod.Get, $"{Tenant(tenantId)}/users/{id}"), cancellationToken);
@@ -71,6 +80,21 @@ namespace Infrastructure.Identity
         public Task<IReadOnlyList<DirectoryUser>> GetByPermissionAsync(string tenantId, string permission, bool includeAdministrators, CancellationToken cancellationToken = default) =>
             GetUsersAsync($"{Tenant(tenantId)}/users?permission={Uri.EscapeDataString(permission)}" +
                           (includeAdministrators ? "&includeAdministrators=true" : string.Empty), cancellationToken);
+
+        public Task<IReadOnlyList<DirectoryUser>> GetByPermissionAsync(string tenantId, string permission, bool includeAdministrators,
+            Guid? orgUnitId, CancellationToken cancellationToken = default) =>
+            GetUsersAsync($"{Tenant(tenantId)}/users?permission={Uri.EscapeDataString(permission)}" +
+                          (includeAdministrators ? "&includeAdministrators=true" : string.Empty) +
+                          (orgUnitId.HasValue ? $"&orgUnitId={orgUnitId.Value:D}" : string.Empty), cancellationToken);
+
+        public async Task<IReadOnlyList<DirectoryOrgUnit>> GetOrgUnitsAsync(string tenantId, CancellationToken cancellationToken = default)
+        {
+            using var response = await SendAsync(() => new HttpRequestMessage(HttpMethod.Get, $"{Tenant(tenantId)}/org-units"), cancellationToken);
+            var centers = await ReadAsync<List<OrgUnitResponse>>(response, cancellationToken);
+            return centers.Where(c => c.Id != Guid.Empty && !string.IsNullOrEmpty(c.Code))
+                .Select(c => new DirectoryOrgUnit(c.Id, c.Code ?? string.Empty, c.Name ?? c.Code ?? string.Empty, c.Active, c.ParentId, c.TypeName ?? string.Empty, c.CanOwnData))
+                .ToList();
+        }
 
         public Task<IReadOnlyList<DirectoryUser>> GetByRolesAsync(string tenantId, IReadOnlyCollection<string> roleCodes, CancellationToken cancellationToken = default)
         {

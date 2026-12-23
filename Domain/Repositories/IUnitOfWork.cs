@@ -1,5 +1,8 @@
+using Domain.Entities.Organization;
 using Domain.Entities.Payroll;
 using Domain.Entities.TimeSheet;
+using Domain.Entities.Audit;
+using Domain.Entities.WorkSchedule;
 
 namespace Domain.Repositories
 {
@@ -27,6 +30,14 @@ namespace Domain.Repositories
         IRepository<RevenueEntry> RevenueEntries { get; }
         IRepository<KpiChangeRequest> KpiChangeRequests { get; }
         IRepository<PayrollAdjustment> PayrollAdjustments { get; }
+        IRepository<Position> Positions { get; }
+        IRepository<Employee> Employees { get; }
+        IRepository<EmployeeAssignment> EmployeeAssignments { get; }
+        IRepository<WorkShift> WorkShifts { get; }
+        IRepository<WorkScheduleRule> WorkScheduleRules { get; }
+        IRepository<WorkScheduleEntry> WorkScheduleEntries { get; }
+        IRepository<AuditEntry> AuditEntries { get; }
+        IRepository<WorkConflictReview> WorkConflictReviews { get; }
         /// <summary>
         /// Saves every change of the request in one SaveChanges (one database transaction): repositories only stage
         /// changes. Runs the commit checks first (e.g. the second check of a high-risk permission); if one refuses,

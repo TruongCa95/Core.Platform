@@ -33,6 +33,12 @@ namespace Modules.Timesheet.Application.Queries.GetListTimeSheetSchedule
                 query = query.Where(x => x.s.TeacherId == teacherId);
             }
 
+            if (!request.Scope.IsAll)
+            {
+                var unitClassIds = await _classrooms.GetIdsInUnitsAsync(request.Scope.Units.ToList(), cancellationToken);
+                query = query.Where(x => unitClassIds.Contains(x.s.ClassroomId));
+            }
+
             if (request.ClassroomId.HasValue && request.ClassroomId.Value != Guid.Empty)
             {
                 query = query.Where(x => x.s.ClassroomId == request.ClassroomId.Value);

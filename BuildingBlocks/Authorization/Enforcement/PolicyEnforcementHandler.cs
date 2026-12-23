@@ -65,9 +65,13 @@ public sealed class PolicyEnforcementHandler : IAuthorizationHandler
             }
 
 
-            var decision = await _authorization.EvaluateAsync(permission);
+            // A unit-scopable permission held in at least one unit opens the endpoint; the handler then limits the
+            // data to the units of that scope (IUnitScopedRequest).
+            var decision = await _authorization.EvaluateInUnitAsync(permission, orgUnitId: null);
             if (decision.IsGranted)
             {
+                if (decision.Reason == RequestAuthorization.GrantedInUnit && context.Resource is HttpContext http)
+                    UnitScopeMarker.MarkUnitScopedOnly(http, permission);
                 context.Succeed(requirement);
                 continue;
             }

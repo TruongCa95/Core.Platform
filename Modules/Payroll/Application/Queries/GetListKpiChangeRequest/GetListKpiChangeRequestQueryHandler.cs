@@ -22,6 +22,11 @@ namespace Modules.Payroll.Application.Queries.GetListKpiChangeRequest
         {
             var query = _unitOfWork.KpiChangeRequests.GetAll()
                 .Where(r => r.IsActive && r.Year == request.Year && r.Month == request.Month);
+            if (!request.Scope.IsAll)
+            {
+                var unitClassIds = await _classrooms.GetIdsInUnitsAsync(request.Scope.Units.ToList(), cancellationToken);
+                query = query.Where(r => unitClassIds.Contains(r.ClassroomId));
+            }
             if (request.Status is { } status) query = query.Where(r => r.Status == status);
             var rows = await query.OrderByDescending(r => r.RequestedAt).ToListAsync(cancellationToken);
 

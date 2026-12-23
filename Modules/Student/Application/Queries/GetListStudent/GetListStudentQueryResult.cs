@@ -2,6 +2,8 @@ namespace Modules.Student.Application.Queries.GetListStudent
 {
     public class GetListStudentQueryResult
     {
+        public Guid? OrgUnitId { get; set; }
+
         public Guid Id { get; set; }
 
         public string Name { get; set; } = string.Empty;

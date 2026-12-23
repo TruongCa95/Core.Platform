@@ -8,16 +8,16 @@ public sealed class PayrollAuthorizationCatalog : ModuleCatalog
     public const string ModuleCode = "PAYROLL";
     public const string ModuleName = "Payroll (salaries, KPI, tax, payments and revenue)";
 
-    [Permission("Open the Payroll module.")]
+    [Permission("Open the Payroll module.", IsUnitScopable = true)]
     public const string Access = ModuleCode + Separator + AccessAction;
 
-    [Permission("View teachers' monthly KPI.")]
+    [Permission("View teachers' monthly KPI.", IsUnitScopable = true)]
     public const string KpiView = ModuleCode + Separator + "KPI_VIEW";
 
-    [Permission("Request a change of a class's monthly KPI, with a reason; it takes effect once approved.", IsHighRisk = true)]
+    [Permission("Request a change of a class's monthly KPI, with a reason; it takes effect once approved.", IsHighRisk = true, IsUnitScopable = true)]
     public const string KpiManage = ModuleCode + Separator + "KPI_MANAGE";
 
-    [Permission("Approve or reject requested changes of a class's monthly KPI (not one's own).", IsHighRisk = true)]
+    [Permission("Approve or reject requested changes of a class's monthly KPI (not one's own).", IsHighRisk = true, IsUnitScopable = true)]
     public const string KpiApprove = ModuleCode + Separator + "KPI_APPROVE";
 
     [Permission("View KPI criteria and scales.")]

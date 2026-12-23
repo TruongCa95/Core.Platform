@@ -33,6 +33,9 @@
     <ProjectReference Include="..\..\Modules\Timesheet\Timesheet.csproj" />
     <ProjectReference Include="..\..\Modules\Payroll\Payroll.csproj" />
     <ProjectReference Include="..\..\Modules\Notification\Notification.csproj" />
+    <ProjectReference Include="..\..\Modules\Organization\Organization.csproj" />
+    <ProjectReference Include="..\..\Modules\WorkSchedule\WorkSchedule.csproj" />
+    <ProjectReference Include="..\..\Modules\Audit\Audit.csproj" />
     <!-- The API host, for the Phase S security tests (WebApplicationFactory). -->
     <ProjectReference Include="..\..\Core.Platform\Core.Platform.csproj" />
   </ItemGroup>

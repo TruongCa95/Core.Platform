@@ -1,6 +1,7 @@
 using Domain.Repositories;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Modules.Classroom.Contracts;
 using Modules.Payroll.Contracts;
 
 namespace Modules.Payroll.Application.Queries.GetListTeacherClassMonthlyKPI
@@ -9,9 +10,11 @@ namespace Modules.Payroll.Application.Queries.GetListTeacherClassMonthlyKPI
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly ICalculationSalaryService _calculationSalaryService;
+        private readonly IClassroomQueries _classrooms;
 
-        public GetListTeacherClassMonthlyKPIQueryHandler(IUnitOfWork unitOfWork, ICalculationSalaryService calculationSalaryService)
+        public GetListTeacherClassMonthlyKPIQueryHandler(IUnitOfWork unitOfWork, ICalculationSalaryService calculationSalaryService, IClassroomQueries classrooms)
         {
+            _classrooms = classrooms;
             _unitOfWork = unitOfWork;
             _calculationSalaryService = calculationSalaryService;
         }
@@ -21,6 +24,12 @@ namespace Modules.Payroll.Application.Queries.GetListTeacherClassMonthlyKPI
             var query = _unitOfWork.TeacherClassMonthlyKPIs.GetAll()
                 .Include(x => x.ClassRoom)
                 .Where(x => x.IsActive);
+
+            if (!request.Scope.IsAll)
+            {
+                var unitClassIds = await _classrooms.GetIdsInUnitsAsync(request.Scope.Units.ToList(), cancellationToken);
+                query = query.Where(x => unitClassIds.Contains(x.ClassroomId));
+            }
 
             if (request.ClassroomId.HasValue && request.ClassroomId.Value != Guid.Empty)
             {

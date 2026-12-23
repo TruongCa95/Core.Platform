@@ -26,5 +26,11 @@ namespace Modules.Timesheet.Application.Queries.GetListTimesheet
         /// and their reasons; empty while nobody's pay is approved.
         /// </summary>
         public List<PayrollPaymentSummary> Payments { get; set; } = new();
+
+        /// <summary>
+        /// The caller sees these sessions through a role held in some units only (D1-5): every amount is left out (0)
+        /// and no payment is listed, because a teacher's month spans units and their pay is private.
+        /// </summary>
+        public bool AmountsHidden { get; set; }
     }
 }

@@ -1,9 +1,12 @@
-using Domain.Enums;
+using System.Text.Json.Serialization;
+using BuildingBlocks.Authorization.Enforcement;
+using BuildingBlocks.Identity;
 using MediatR;
+using Modules.Student.Authorization;
 
 namespace Modules.Student.Application.Commands.UpdateStudents
 {
-    public class UpdateStudentCommand : IRequest<bool>
+    public class UpdateStudentCommand : IRequest<bool>, IReferencesOrgUnits, IUnitScopedRequest
     {
         public Guid Id { get; set; }
 
@@ -20,5 +23,16 @@ namespace Modules.Student.Application.Commands.UpdateStudents
         public List<Guid>? ClassroomIds { get; set; }
 
         public Guid? TeacherId { get; set; }
+
+        /// <summary>The new managing unit; null keeps the current one. Moving needs the scope of both units.</summary>
+        public Guid? OrgUnitId { get; set; }
+
+        [JsonIgnore]
+        public string ScopePermission => StudentAuthorizationCatalog.Update;
+
+        [JsonIgnore]
+        public UnitScope Scope { get; set; } = UnitScope.None;
+
+        public IEnumerable<Guid?> ReferencedOrgUnitIds() => new[] { OrgUnitId };
     }
 }

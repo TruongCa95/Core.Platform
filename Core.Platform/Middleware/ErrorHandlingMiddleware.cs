@@ -92,6 +92,12 @@ public class ErrorHandlingMiddleware
                 message = lockedEx.Message;
                 break;
 
+            // Two people saved the same row (a rule's Version): the later one reloads and retries.
+            case DbUpdateConcurrencyException:
+                statusCode = HttpStatusCode.Conflict; // 409
+                message = "The data was changed by someone else. Reload and try again.";
+                break;
+
             // Database errors: the provider message can contain SQL, table names or connection details.
             case DbUpdateException:
                 statusCode = HttpStatusCode.BadRequest; // 400

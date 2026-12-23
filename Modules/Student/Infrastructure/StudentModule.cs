@@ -13,6 +13,7 @@ namespace Modules.Student.Infrastructure
         {
             services.AddAuthorizationCatalog<StudentAuthorizationCatalog>();
             services.AddValidatorsFromAssembly(typeof(StudentModule).Assembly);
+            services.AddScoped<IEnrolmentScope, EnrolmentScope>();
             // How other modules read students and enrolments.
             services.AddScoped<IStudentQueries, StudentQueries>();
             return services;

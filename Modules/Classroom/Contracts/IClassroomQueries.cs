@@ -13,5 +13,14 @@ namespace Modules.Classroom.Contracts
 
         /// <summary>Ids of the classes whose own teacher is <paramref name="teacherId"/> (deleted ones included).</summary>
         Task<IReadOnlyList<Guid>> GetIdsOfTeacherAsync(Guid teacherId, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Ids of the classes of the given units (deleted ones included), for limiting another module's data to a
+        /// caller's unit scope (HR extension). Classes without a unit are never in the result.
+        /// </summary>
+        Task<IReadOnlyList<Guid>> GetIdsInUnitsAsync(IReadOnlyCollection<Guid> orgUnitIds, CancellationToken cancellationToken = default);
+
+        /// <summary>Every class of the tenant, deleted ones included.</summary>
+        Task<IReadOnlyList<ClassroomSummary>> GetAllAsync(CancellationToken cancellationToken = default);
     }
 }

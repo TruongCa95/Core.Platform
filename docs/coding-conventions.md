@@ -90,6 +90,19 @@ Mục tiêu: code mà người khác (và AI) đọc một lần là hiểu, và
 - Tránh N+1: lấy dữ liệu liên quan trong một truy vấn, hoặc gom id rồi truy vấn một lần.
 - Cột được lọc hoặc join thường xuyên phải có index (khai báo `HasIndex` và có trong migration).
 
+## Không ghi cứng dữ liệu nghiệp vụ (áp dụng cho cả Core, auth service và frontend)
+
+- Danh mục và thiết lập nghiệp vụ (trung tâm, vị trí công việc, loại, hình thức, đơn giá, tiêu chí và thang KPI, loại hợp đồng thuế, ...) là **dữ liệu**: lưu trong DB theo từng tenant, quản lý trên màn hình, đọc qua API. Không tạo sẵn chúng từ code, và không viết logic phụ thuộc vào mã hay tên của một mục cụ thể (dùng một cờ/trường do tenant tự đặt, ví dụ `Position.IsTeaching`, hoặc để người dùng chọn).
+- Chỉ ghi cứng những gì các service phải thống nhất để làm việc với nhau: mã quyền và mã module của catalog (endpoint kiểm tra, đồng bộ sang DB của auth service), đường dẫn và tên trường API, scope OAuth và tên claim trong token, giá trị enum thuộc hợp đồng API hoặc máy trạng thái của quy trình (Submitted/Finalized, ...).
+- Dữ liệu khởi đầu (nếu cần) là script SQL chạy lại được trong `database/setup/` (ví dụ `tenant_default_catalogs.sql`): muốn thì chạy cho một tenant, không thì thiết lập tay. Ứng dụng không tự tạo gì khi tenant bắt đầu dùng.
+- Các giá trị đang ghi cứng có sẵn (hệ số KPI trong `CalculationSalaryService.CalculateKi`, mức 2% `TaxPlan.Fallback`) sẽ được chuyển thành dữ liệu ở phase động tới chúng, sau khi người dùng quyết định cách làm; không tự ý đổi cách tính lương.
+
+## Text và message (áp dụng cho cả ba repo)
+
+- Text người dùng nhìn thấy (message lỗi, message kiểm tra dữ liệu, tiêu đề và nội dung thông báo, nhãn trả về cho giao diện) không viết thẳng trong class nghiệp vụ (handler, service, validator, behavior, entity). Chúng là hằng số trong class message: `Modules/<Module>/Application/Messages/<Module>Messages.cs` cho từng module, `BuildingBlocks/Messages/SharedMessages.cs` cho phần dùng chung. Text có giá trị thay vào thì dùng placeholder (`string.Format`), không nối chuỗi trong code nghiệp vụ.
+- Template log kỹ thuật (tiếng Anh, cho lập trình viên) được để tại chỗ ghi log.
+- Code mới và code đang sửa phải theo; text viết thẳng có sẵn được chuyển khi động tới class đó.
+
 ## Comment
 
 - Comment giải thích **vì sao**, không kể lại code làm gì.

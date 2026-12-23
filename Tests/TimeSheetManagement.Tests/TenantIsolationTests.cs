@@ -16,18 +16,10 @@ namespace TimeSheetManagement.Tests
     {
         private readonly string _database = Guid.NewGuid().ToString();
         private readonly DbContextOptions<MySqlDBContext> _options;
-        private readonly DbContextOptions<LegacyDb> _legacyOptions;
 
         public TenantIsolationTests()
         {
             _options = new DbContextOptionsBuilder<MySqlDBContext>().UseInMemoryDatabase(_database).Options;
-            _legacyOptions = new DbContextOptionsBuilder<LegacyDb>().UseInMemoryDatabase(_database).Options;
-        }
-
-        /// <summary>The same store without tenant filters or checks: used to put rows there that the migration leaves with no tenant.</summary>
-        private sealed class LegacyDb(DbContextOptions<LegacyDb> options) : DbContext(options)
-        {
-            public DbSet<KPIScale> KPIScales => Set<KPIScale>();
         }
 
         private static string NewTenant() => Guid.NewGuid().ToString();
@@ -171,75 +163,6 @@ namespace TimeSheetManagement.Tests
             await asA.SaveChangesAsync();
 
             Assert.Equal(1, await asA.ClassRoomTimeSheets.CountAsync());
-        }
-
-        [Fact]
-        public async Task EveryTenantGetsItsOwnDefaultCatalogsOnce()
-        {
-            var a = NewTenant();
-            var b = NewTenant();
-
-            await using (var db = Db(a)) await new TenantInitializer(db, NullLogger<TenantInitializer>.Instance).EnsureAsync(a);
-            await using (var db = Db(a)) await new TenantInitializer(db, NullLogger<TenantInitializer>.Instance).EnsureAsync(a);
-            await using (var db = Db(b)) await new TenantInitializer(db, NullLogger<TenantInitializer>.Instance).EnsureAsync(b);
-
-            foreach (var tenant in new[] { a, b })
-            {
-                await using var db = Db(tenant);
-                Assert.Equal((16, 7, 1, 1), (await db.KPICriterias.CountAsync(), await db.KPIScales.CountAsync(),
-                    await db.TaxContractTypes.CountAsync(t => t.IsDefault && t.Code == "DEFAULT"), await db.TaxRules.CountAsync()));
-            }
-            // The two copies are separate rows.
-            await using var asA = Db(a);
-            await using var asB = Db(b);
-            Assert.Empty((await asA.KPIScales.Select(s => s.Id).ToListAsync()).Intersect(await asB.KPIScales.Select(s => s.Id).ToListAsync()));
-        }
-
-        [Fact]
-        public async Task DefaultsAreNotCreatedWhileTheExistingDataIsStillUnassigned()
-        {
-            var a = NewTenant();
-            // What the migration leaves behind: existing rows with no tenant yet (the assign-to-tenant script has not run).
-            await using (var legacy = new LegacyDb(_legacyOptions))
-            {
-                legacy.KPIScales.Add(new KPIScale { Grade = "Cũ", Factor = 1m, TenantId = string.Empty });
-                await legacy.SaveChangesAsync();
-            }
-
-            await using (var db = Db(a)) await new TenantInitializer(db, NullLogger<TenantInitializer>.Instance).EnsureAsync(a);
-
-            // The scale is waiting to be assigned, so no second set is created; the tables with no such rows get theirs.
-            await using (var check = Db(a))
-            {
-                Assert.Empty(await check.KPIScales.ToListAsync());
-                Assert.Equal((16, 1), (await check.KPICriterias.CountAsync(), await check.TaxContractTypes.CountAsync()));
-            }
-
-            // The script assigns the old row to the tenant; nothing is seeded on top of it afterwards.
-            await using (var legacy = new LegacyDb(_legacyOptions))
-            {
-                (await legacy.KPIScales.SingleAsync()).TenantId = a;
-                await legacy.SaveChangesAsync();
-            }
-            await using (var db = Db(a)) await new TenantInitializer(db, NullLogger<TenantInitializer>.Instance).EnsureAsync(a);
-            await using var after = Db(a);
-            Assert.Equal(new[] { "Cũ" }, await after.KPIScales.Select(x => x.Grade).ToArrayAsync());
-        }
-
-        [Fact]
-        public async Task ATenantThatAlreadyHasCatalogsKeepsThemUntouched()
-        {
-            var a = NewTenant();
-            await using (var db = Db(a))
-            {
-                db.KPIScales.Add(new KPIScale { Grade = "Riêng", Factor = 1.5m });
-                await db.SaveChangesAsync();
-            }
-
-            await using (var db = Db(a)) await new TenantInitializer(db, NullLogger<TenantInitializer>.Instance).EnsureAsync(a);
-
-            await using var check = Db(a);
-            Assert.Equal(new[] { "Riêng" }, await check.KPIScales.Select(s => s.Grade).ToArrayAsync());
         }
     }
 }

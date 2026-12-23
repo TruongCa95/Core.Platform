@@ -48,7 +48,8 @@ public sealed class HighRiskOperationFilter : IAsyncActionFilter
 
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
-        var first = await _authorization.EvaluateAsync(_permission, confirmVersionNow: true, context.HttpContext.RequestAborted);
+        var first = await _authorization.EvaluateInUnitAsync(_permission, orgUnitId: null, confirmVersionNow: true,
+            context.HttpContext.RequestAborted);
         if (!first.IsGranted)
         {
             context.Result = Refusal(first, context.HttpContext);

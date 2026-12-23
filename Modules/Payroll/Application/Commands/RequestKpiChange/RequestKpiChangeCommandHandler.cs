@@ -16,6 +16,7 @@ namespace Modules.Payroll.Application.Commands.RequestKpiChange
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IClassroomQueries _classrooms;
+        private readonly IClassUnitScope _unitScope;
         private readonly IPayrollTimesheetSource _timesheets;
         private readonly ICurrentUserService _currentUser;
         private readonly IUserDirectory _directory;
@@ -23,8 +24,10 @@ namespace Modules.Payroll.Application.Commands.RequestKpiChange
 
         public RequestKpiChangeCommandHandler(
             IUnitOfWork unitOfWork, IClassroomQueries classrooms, IPayrollTimesheetSource timesheets,
-            ICurrentUserService currentUser, IUserDirectory directory, INotificationService notifications)
+            ICurrentUserService currentUser, IUserDirectory directory, INotificationService notifications,
+            IClassUnitScope unitScope)
         {
+            _unitScope = unitScope;
             _unitOfWork = unitOfWork;
             _classrooms = classrooms;
             _timesheets = timesheets;
@@ -35,6 +38,7 @@ namespace Modules.Payroll.Application.Commands.RequestKpiChange
 
         public async Task<Guid> Handle(RequestKpiChangeCommand request, CancellationToken cancellationToken)
         {
+            await _unitScope.EnsureInScopeAsync(request.Scope, new[] { request.ClassroomId }, cancellationToken);
             var classroom = await KpiChangeRules.EnsureCanChangeAsync(
                 request.ClassroomId, request.Year, request.Month, _classrooms, _timesheets, _unitOfWork, cancellationToken);
 
@@ -84,7 +88,7 @@ namespace Modules.Payroll.Application.Commands.RequestKpiChange
             await _unitOfWork.KpiChangeRequests.AddAsync(change);
 
             // The approvers are told; the requester is not asked to approve their own change.
-            var approvers = (await _directory.GetByPermissionAsync(user.TenantId, PayrollAuthorizationCatalog.KpiApprove, includeAdministrators: true, cancellationToken))
+            var approvers = (await _directory.GetByPermissionAsync(user.TenantId, PayrollAuthorizationCatalog.KpiApprove, includeAdministrators: true, classroom.OrgUnitId, cancellationToken))
                 .Where(a => a.Id != user.UserId);
             var from = current?.KPI is KiEnums k ? KpiLabels.Of(k) : $"{KpiLabels.Of(KiEnums.B)} (mặc định)";
             await _notifications.NotifyAsync(approvers, new NotificationMessage(

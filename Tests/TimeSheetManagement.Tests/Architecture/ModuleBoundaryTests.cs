@@ -45,6 +45,16 @@ public class ModuleBoundaryTests
 
         ["Notifications"] = "Notification",
         ["Announcements"] = "Notification",
+
+        ["Positions"] = "Organization",           // HR extension: job positions of the tenant
+        ["Employees"] = "Organization",           // one record per person of the tenant
+        ["EmployeeAssignments"] = "Organization", // dated center + position assignments
+
+        ["WorkShifts"] = "WorkSchedule",          // HR extension, Phase 2: named shifts of the tenant
+        ["WorkScheduleRules"] = "WorkSchedule",   // weekly repeating rules (their sessions are computed)
+        ["WorkScheduleEntries"] = "WorkSchedule", // one-off shifts and stored exceptions
+        ["AuditEntries"] = "Audit",               // the change log of every module (they write it through IAuditTrail)
+        ["WorkConflictReviews"] = "WorkSchedule", // overlaps with teaching a manager has seen
     };
 
     /// <summary>
@@ -116,7 +126,7 @@ public class ModuleBoundaryTests
     }
 
     /// <summary>The folders a module's Application layer may have (README: module layout).</summary>
-    private static readonly string[] ApplicationFolders = { "Commands", "Queries", "Validators", "Services", "EventHandlers", "Helpers" };
+    private static readonly string[] ApplicationFolders = { "Commands", "Queries", "Validators", "Services", "EventHandlers", "Helpers", "Messages" };
 
     private static readonly Regex TopLevelType = new(
         @"^    (?:public|internal)\s+(?:(?:sealed|static|abstract|partial|readonly)\s+)*(?:class|interface|record|enum|struct)\s+(?<name>[A-Za-z_]\w*)",

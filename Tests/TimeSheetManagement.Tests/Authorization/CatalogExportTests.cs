@@ -63,7 +63,8 @@ public sealed class CatalogExportTests : IClassFixture<SecuredApiFactory>
                 scope = p.Scope == PermissionScope.Platform ? "PLATFORM" : "TENANT",
                 delegable = p.IsDelegable,
                 highRisk = p.IsHighRisk,
-                description = p.Description
+                description = p.Description,
+                unitScopable = p.IsUnitScopable
             })
         };
         var json = JsonSerializer.Serialize(document, new JsonSerializerOptions

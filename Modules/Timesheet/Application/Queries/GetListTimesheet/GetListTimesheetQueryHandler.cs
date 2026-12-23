@@ -29,15 +29,20 @@ namespace Modules.Timesheet.Application.Queries.GetListTimesheet
 
         public async Task<PagedTimesheetResult> Handle(GetListTimesheetQuery request, CancellationToken cancellationToken)
         {
-            // Without TIMESHEET.VIEW_ALL only the caller's own rows; with it, the selected teacher (or everyone).
+            // Tenant-wide VIEW_ALL: the selected teacher (or everyone). VIEW_ALL held in some units only: the sessions of
+            // those units' classes, without amounts, unless the caller asks for their own. Otherwise: the caller's own.
             // A caller without a user id must never fall through to "no teacher filter", which would mean everyone.
-            if (!request.IsFullAccess && (request.CurrentUserId is null || request.CurrentUserId == Guid.Empty))
+            var full = request.IsFullAccess && request.Scope.IsAll;
+            var unitScope = request.ViewAllScope.Intersect(request.Scope);
+            var asksForOwn = request.CurrentUserId is { } self && self != Guid.Empty && request.SelectedTeacherId == self;
+            var unitMode = !full && !unitScope.IsNone && !asksForOwn;
+            if (!full && !unitMode && (request.CurrentUserId is null || request.CurrentUserId == Guid.Empty))
             {
                 return EmptyResult(request.Page <= 0 ? 1 : request.Page, request.PageSize <= 0 ? 20 : request.PageSize);
             }
-            var targetTeacherId = (!request.IsFullAccess)
-                ? request.CurrentUserId
-                : (request.SelectedTeacherId);
+            var targetTeacherId = full || unitMode
+                ? request.SelectedTeacherId
+                : request.CurrentUserId;
 
             var page = request.Page <= 0 ? 1 : request.Page;
             var pageSize = request.PageSize <= 0 ? 20 : request.PageSize;
@@ -64,6 +69,12 @@ namespace Modules.Timesheet.Application.Queries.GetListTimesheet
                 where r.TimeSheetId != null && r.ClassRoomId != null
                 join ts in _unitOfWork.TimeSheets.GetAll() on r.TimeSheetId equals ts.Id
                 select new { r, ts };
+
+            if (unitMode)
+            {
+                var unitClassIds = await _classrooms.GetIdsInUnitsAsync(unitScope.Units.ToList(), cancellationToken);
+                baseQuery = baseQuery.Where(x => x.r.ClassRoomId != null && unitClassIds.Contains(x.r.ClassRoomId.Value));
+            }
 
             if (targetTeacherId.HasValue && targetTeacherId.Value != Guid.Empty)
             {
@@ -294,6 +305,8 @@ namespace Modules.Timesheet.Application.Queries.GetListTimesheet
                 })
                 .ToList();
 
+            if (unitMode) HideAmounts(groupedResult);
+
             return new PagedTimesheetResult
             {
                 Results = groupedResult,
@@ -304,7 +317,33 @@ namespace Modules.Timesheet.Application.Queries.GetListTimesheet
             };
         }
 
-        private static PagedTimesheetResult EmptyResult(int page, int pageSize) => new()
+        /// <summary>
+        /// D1-5: a caller who sees other teachers' sessions through a role held in some units gets no amount at all. A
+        /// teacher's month spans units, so partial totals would be wrong, and pay is private.
+        /// </summary>
+        private void HideAmounts(IEnumerable<TimesheetResult> months)
+        {
+            foreach (var month in months)
+            {
+                month.AmountsHidden = true;
+                month.AllowanceTotal = 0;
+                month.GrossTotal = 0;
+                month.TaxforCharity = 0;
+                month.NetTotal = 0;
+                month.TaxLabel = string.Empty;
+                month.Payments = new();
+                foreach (var session in month.TimeSheet)
+                {
+                    session.Salary = 0;
+                    session.Allowance = 0;
+                    session.TotalSalary = 0;
+                    session.Tax = 0;
+                    session.KpiFactor = 1.0m;
+                }
+            }
+        }
+
+        private PagedTimesheetResult EmptyResult(int page, int pageSize) => new()
         {
             Results = new List<TimesheetResult>(),
             Page = page,
@@ -312,14 +351,5 @@ namespace Modules.Timesheet.Application.Queries.GetListTimesheet
             TotalCount = 0,
             TotalPages = 0
         };
-
-        private sealed class ReviewRow
-        {
-            public Guid TimesheetId { get; set; }
-            public Guid StudentId { get; set; }
-            public string Name { get; set; } = string.Empty;
-            public string Review { get; set; } = string.Empty;
-            public decimal? Progress { get; set; }
-        }
     }
 }

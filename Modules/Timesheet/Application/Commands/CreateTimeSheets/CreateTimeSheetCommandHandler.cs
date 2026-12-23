@@ -25,7 +25,7 @@ namespace Modules.Timesheet.Application.Commands.CreateTimeSheets
         public async Task<Guid> Handle(CreateTimesheetCommand request, CancellationToken cancellationToken)
         {
             // Outside the try below so a locked month reaches the caller as a 403 instead of being logged and swallowed.
-            await _lockGuard.EnsureCanChangeAsync(Sessions(request), cancellationToken);
+            await _lockGuard.EnsureCanChangeAsync(Sessions(request), cancellationToken, request.Scope);
 
             try
             {

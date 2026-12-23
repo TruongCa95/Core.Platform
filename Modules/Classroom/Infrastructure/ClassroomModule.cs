@@ -15,6 +15,7 @@ namespace Modules.Classroom.Infrastructure
             services.AddValidatorsFromAssembly(typeof(ClassroomModule).Assembly);
             // How other modules read classes.
             services.AddScoped<IClassroomQueries, ClassroomQueries>();
+            services.AddScoped<IClassUnitScope, ClassUnitScope>();
             return services;
         }
     }

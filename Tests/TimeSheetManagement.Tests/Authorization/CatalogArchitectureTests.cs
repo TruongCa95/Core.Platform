@@ -14,7 +14,7 @@ namespace TimeSheetManagement.Tests.Authorization;
 [Collection(PhaseSCollection.Name)]
 public sealed class CatalogArchitectureTests : IClassFixture<SecuredApiFactory>
 {
-    private static readonly string[] ExpectedModules = { "CLASSROOM", "NOTIFICATION", "PAYROLL", "STUDENT", "TIMESHEET" };
+    private static readonly string[] ExpectedModules = { "AUDIT", "CLASSROOM", "NOTIFICATION", "ORGANIZATION", "PAYROLL", "STUDENT", "TIMESHEET", "WORK_SCHEDULE" };
 
     private readonly SecuredApiFactory _factory;
 
@@ -82,7 +82,7 @@ public sealed class CatalogArchitectureTests : IClassFixture<SecuredApiFactory>
     {
         var used = Actions().SelectMany(a => a.MethodInfo.GetCustomAttributes<HasPermissionAttribute>(true)).Select(a => a.Policy).ToHashSet();
         // Permissions checked inside services rather than on an endpoint of their own.
-        var serviceLevel = new[] { "TIMESHEET.LOCKED_EDIT", "TIMESHEET.VIEW_ALL" };
+        var serviceLevel = new[] { "TIMESHEET.LOCKED_EDIT", "TIMESHEET.VIEW_ALL", "WORK_SCHEDULE.EDIT_PAST" };
         var unused = Catalog().Permissions
             .Where(p => p.Kind == PermissionKind.Action && !used.Contains(p.Code) && !serviceLevel.Contains(p.Code))
             .Select(p => p.Code).ToList();

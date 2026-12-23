@@ -6,6 +6,9 @@ namespace BuildingBlocks.Identity
     /// <summary>A role of the tenant; announcements can be addressed to the people holding it.</summary>
     public sealed record DirectoryRole(string Code, string Name);
 
+    /// <summary>A unit of the tenant (HR extension, Phase 1). Classes, students and assignments reference it by id.</summary>
+    public sealed record DirectoryOrgUnit(Guid Id, string Code, string Name, bool IsActive, Guid? ParentId = null, string TypeName = "", bool CanOwnData = false);
+
     /// <summary>
     /// Read-only view of the auth service's users, through its internal directory API (never its tables). Every call
     /// is limited to one tenant. When the auth service cannot answer, calls throw <see cref="UserDirectoryUnavailableException"/>.
@@ -33,6 +36,19 @@ namespace BuildingBlocks.Identity
 
         /// <summary>Enabled users of the tenant that hold at least one of the given role codes (an announcement's chosen audience).</summary>
         Task<IReadOnlyList<DirectoryUser>> GetByRolesAsync(string tenantId, IReadOnlyCollection<string> roleCodes, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Like <see cref="GetByPermissionAsync(string, string, bool, CancellationToken)"/>, also counting a permission held
+        /// in <paramref name="orgUnitId"/> (e.g. who approves a KPI change of a class of that unit). The default (for
+        /// doubles) ignores the unit.
+        /// </summary>
+        Task<IReadOnlyList<DirectoryUser>> GetByPermissionAsync(string tenantId, string permission, bool includeAdministrators,
+            Guid? orgUnitId, CancellationToken cancellationToken = default) =>
+            GetByPermissionAsync(tenantId, permission, includeAdministrators, cancellationToken);
+
+        /// <summary>The tenant's units, inactive ones included (a class may still point to one). The default (for doubles) is none.</summary>
+        Task<IReadOnlyList<DirectoryOrgUnit>> GetOrgUnitsAsync(string tenantId, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<DirectoryOrgUnit>>(Array.Empty<DirectoryOrgUnit>());
     }
 
     /// <summary>The auth service's directory could not be reached or answered wrongly: the request fails with 503.</summary>

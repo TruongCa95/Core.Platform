@@ -45,6 +45,10 @@ public enum PermissionScope
 /// A high-risk operation (D8): checked against a freshly confirmed policy version before it starts and again inside
 /// the database transaction just before commit; the write is rolled back if the permission was revoked meanwhile.
 /// </param>
+/// <param name="IsUnitScopable">
+/// The code also counts when a role is held in one unit (HR extension, Phase 1): the holder may then act only on the
+/// data of that unit. Without it, only a tenant-wide assignment grants the code.
+/// </param>
 public sealed record PermissionDefinition(
     string Code,
     string ModuleCode,
@@ -52,7 +56,8 @@ public sealed record PermissionDefinition(
     string Description,
     PermissionScope Scope = PermissionScope.Tenant,
     bool IsDelegable = true,
-    bool IsHighRisk = false);
+    bool IsHighRisk = false,
+    bool IsUnitScopable = false);
 
 /// <summary>Marks a permission code constant of a <see cref="ModuleCatalog"/> and describes it.</summary>
 [AttributeUsage(AttributeTargets.Field)]
@@ -64,6 +69,9 @@ public sealed class PermissionAttribute : Attribute
 
     /// <summary>See <see cref="PermissionDefinition.IsHighRisk"/>.</summary>
     public bool IsHighRisk { get; set; }
+
+    /// <summary>See <see cref="PermissionDefinition.IsUnitScopable"/>.</summary>
+    public bool IsUnitScopable { get; set; }
 }
 
 /// <summary>What the rest of the application needs from a module's catalog.</summary>
@@ -93,7 +101,8 @@ public abstract class ModuleCatalog : IAuthorizationCatalogContributor
                 moduleCode,
                 entry.Code == Module.AccessPermission ? PermissionKind.Access : PermissionKind.Action,
                 entry.Attribute!.Description,
-                IsHighRisk: entry.Attribute.IsHighRisk))
+                IsHighRisk: entry.Attribute.IsHighRisk,
+                IsUnitScopable: entry.Attribute.IsUnitScopable))
             .ToList();
     }
 

@@ -19,7 +19,7 @@ namespace TimeSheetManagement.Tests
         public async Task Handle_ClonesSchedulesAndAutoCreatesTimeSheets_PreservingDayOfWeek()
         {
             var uow = new InMemoryUnitOfWork();
-            var handler = new CloneWeekTimeSheetScheduleCommandHandler(uow, new ClassroomsOf(uow));
+            var handler = new CloneWeekTimeSheetScheduleCommandHandler(uow, new ClassroomsOf(uow), new Modules.Classroom.Application.Services.ClassUnitScope(new ClassroomsOf(uow)));
 
             var classroomId = Guid.NewGuid();
             var teacherId = Guid.NewGuid();
@@ -97,6 +97,7 @@ namespace TimeSheetManagement.Tests
             // Pass Wednesday of source week and Thursday of target week to verify week normalization
             var result = await handler.Handle(new CloneWeekTimeSheetScheduleCommand
             {
+                Scope = BuildingBlocks.Authorization.Enforcement.UnitScope.All,
                 SourceWeekDate = sourceMonday.AddDays(2),
                 TargetWeekDate = targetMonday.AddDays(3)
             }, CancellationToken.None);
@@ -127,7 +128,7 @@ namespace TimeSheetManagement.Tests
         public async Task Handle_SkipsDuplicates_WhenTargetScheduleAlreadyExists()
         {
             var uow = new InMemoryUnitOfWork();
-            var handler = new CloneWeekTimeSheetScheduleCommandHandler(uow, new ClassroomsOf(uow));
+            var handler = new CloneWeekTimeSheetScheduleCommandHandler(uow, new ClassroomsOf(uow), new Modules.Classroom.Application.Services.ClassUnitScope(new ClassroomsOf(uow)));
 
             var classroomId = Guid.NewGuid();
             var teacherId = Guid.NewGuid();
@@ -160,6 +161,7 @@ namespace TimeSheetManagement.Tests
 
             var result = await handler.Handle(new CloneWeekTimeSheetScheduleCommand
             {
+                Scope = BuildingBlocks.Authorization.Enforcement.UnitScope.All,
                 SourceWeekDate = sourceMonday,
                 TargetWeekDate = targetMonday,
                 SkipDuplicates = true
@@ -174,7 +176,7 @@ namespace TimeSheetManagement.Tests
         public async Task Handle_FiltersByDaysOfWeek_AndClassroomId()
         {
             var uow = new InMemoryUnitOfWork();
-            var handler = new CloneWeekTimeSheetScheduleCommandHandler(uow, new ClassroomsOf(uow));
+            var handler = new CloneWeekTimeSheetScheduleCommandHandler(uow, new ClassroomsOf(uow), new Modules.Classroom.Application.Services.ClassUnitScope(new ClassroomsOf(uow)));
 
             var classroom1 = Guid.NewGuid();
             var classroom2 = Guid.NewGuid();
@@ -218,6 +220,7 @@ namespace TimeSheetManagement.Tests
 
             var result = await handler.Handle(new CloneWeekTimeSheetScheduleCommand
             {
+                Scope = BuildingBlocks.Authorization.Enforcement.UnitScope.All,
                 SourceWeekDate = sourceMonday,
                 TargetWeekDate = targetMonday,
                 ClassroomId = classroom1,
@@ -234,11 +237,12 @@ namespace TimeSheetManagement.Tests
         public async Task Handle_ThrowsArgumentException_WhenSourceAndTargetWeeksAreSame()
         {
             var uow = new InMemoryUnitOfWork();
-            var handler = new CloneWeekTimeSheetScheduleCommandHandler(uow, new ClassroomsOf(uow));
+            var handler = new CloneWeekTimeSheetScheduleCommandHandler(uow, new ClassroomsOf(uow), new Modules.Classroom.Application.Services.ClassUnitScope(new ClassroomsOf(uow)));
             var monday = GetFutureWeekMonday(1);
 
             await Assert.ThrowsAsync<ArgumentException>(() => handler.Handle(new CloneWeekTimeSheetScheduleCommand
             {
+                Scope = BuildingBlocks.Authorization.Enforcement.UnitScope.All,
                 SourceWeekDate = monday,
                 TargetWeekDate = monday.AddDays(4)
             }, CancellationToken.None));
@@ -248,32 +252,38 @@ namespace TimeSheetManagement.Tests
         public async Task Handle_ThrowsArgumentException_WhenTargetWeekIsInPast()
         {
             var uow = new InMemoryUnitOfWork();
-            var handler = new CloneWeekTimeSheetScheduleCommandHandler(uow, new ClassroomsOf(uow));
+            var handler = new CloneWeekTimeSheetScheduleCommandHandler(uow, new ClassroomsOf(uow), new Modules.Classroom.Application.Services.ClassUnitScope(new ClassroomsOf(uow)));
             var sourceMonday = GetFutureWeekMonday(1);
             var pastMonday = GetFutureWeekMonday(-2);
 
             await Assert.ThrowsAsync<ArgumentException>(() => handler.Handle(new CloneWeekTimeSheetScheduleCommand
             {
+                Scope = BuildingBlocks.Authorization.Enforcement.UnitScope.All,
                 SourceWeekDate = sourceMonday,
                 TargetWeekDate = pastMonday
             }, CancellationToken.None));
         }
 
         /// <summary>The Classroom module's queries over the in-memory classes of the test.</summary>
-        private sealed class ClassroomsOf(IUnitOfWork uow) : Modules.Classroom.Contracts.IClassroomQueries
+        internal sealed class ClassroomsOf(IUnitOfWork uow) : Modules.Classroom.Contracts.IClassroomQueries
         {
             private IEnumerable<Modules.Classroom.Contracts.ClassroomSummary> All() => uow.Classrooms.GetAll().ToList()
                 .Select(c => new Modules.Classroom.Contracts.ClassroomSummary(
-                    c.Id, c.ClassCode, c.ClassName, c.Status, !c.IsActive, c.Location, c.Level, c.Allowance, c.TeacherId, c.NumberOfStudent));
+                    c.Id, c.ClassCode, c.ClassName, c.Status, !c.IsActive, c.Location, c.Level, c.Allowance, c.TeacherId, c.NumberOfStudent,
+                    c.OrgUnitId, c.CreatedDate));
             public Task<Modules.Classroom.Contracts.ClassroomSummary?> FindAsync(Guid id, CancellationToken cancellationToken = default) =>
                 Task.FromResult(All().FirstOrDefault(c => c.Id == id));
             public Task<IReadOnlyList<Modules.Classroom.Contracts.ClassroomSummary>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default) =>
                 Task.FromResult<IReadOnlyList<Modules.Classroom.Contracts.ClassroomSummary>>(All().Where(c => ids.Contains(c.Id)).ToList());
             public Task<IReadOnlyList<Guid>> GetIdsOfTeacherAsync(Guid teacherId, CancellationToken cancellationToken = default) =>
                 Task.FromResult<IReadOnlyList<Guid>>(All().Where(c => c.TeacherId == teacherId).Select(c => c.Id).ToList());
+            public Task<IReadOnlyList<Guid>> GetIdsInUnitsAsync(IReadOnlyCollection<Guid> orgUnitIds, CancellationToken cancellationToken = default) =>
+                Task.FromResult<IReadOnlyList<Guid>>(All().Where(c => c.OrgUnitId.HasValue && orgUnitIds.Contains(c.OrgUnitId.Value)).Select(c => c.Id).ToList());
+            public Task<IReadOnlyList<Modules.Classroom.Contracts.ClassroomSummary>> GetAllAsync(CancellationToken cancellationToken = default) =>
+                Task.FromResult<IReadOnlyList<Modules.Classroom.Contracts.ClassroomSummary>>(All().ToList());
         }
 
-        private sealed class InMemoryUnitOfWork : IUnitOfWork
+        internal sealed class InMemoryUnitOfWork : IUnitOfWork
         {
             public int CompleteAsyncCallCount { get; private set; }
             public IRepository<TimeSheet> TimeSheets { get; } = new InMemoryRepository<TimeSheet>();
@@ -298,6 +308,14 @@ namespace TimeSheetManagement.Tests
             public IRepository<Domain.Entities.Payroll.RevenueEntry> RevenueEntries { get; } = new InMemoryRepository<Domain.Entities.Payroll.RevenueEntry>();
             public IRepository<Domain.Entities.Payroll.KpiChangeRequest> KpiChangeRequests { get; } = new InMemoryRepository<Domain.Entities.Payroll.KpiChangeRequest>();
             public IRepository<Domain.Entities.Payroll.PayrollAdjustment> PayrollAdjustments { get; } = new InMemoryRepository<Domain.Entities.Payroll.PayrollAdjustment>();
+            public IRepository<Domain.Entities.Organization.Position> Positions { get; } = new InMemoryRepository<Domain.Entities.Organization.Position>();
+            public IRepository<Domain.Entities.Organization.Employee> Employees { get; } = new InMemoryRepository<Domain.Entities.Organization.Employee>();
+            public IRepository<Domain.Entities.Organization.EmployeeAssignment> EmployeeAssignments { get; } = new InMemoryRepository<Domain.Entities.Organization.EmployeeAssignment>();
+            public IRepository<Domain.Entities.WorkSchedule.WorkShift> WorkShifts { get; } = new InMemoryRepository<Domain.Entities.WorkSchedule.WorkShift>();
+            public IRepository<Domain.Entities.WorkSchedule.WorkScheduleRule> WorkScheduleRules { get; } = new InMemoryRepository<Domain.Entities.WorkSchedule.WorkScheduleRule>();
+            public IRepository<Domain.Entities.WorkSchedule.WorkScheduleEntry> WorkScheduleEntries { get; } = new InMemoryRepository<Domain.Entities.WorkSchedule.WorkScheduleEntry>();
+            public IRepository<Domain.Entities.Audit.AuditEntry> AuditEntries { get; } = new InMemoryRepository<Domain.Entities.Audit.AuditEntry>();
+            public IRepository<Domain.Entities.WorkSchedule.WorkConflictReview> WorkConflictReviews { get; } = new InMemoryRepository<Domain.Entities.WorkSchedule.WorkConflictReview>();
 
             public Task<int> CompleteAsync()
             {
@@ -310,7 +328,7 @@ namespace TimeSheetManagement.Tests
             public void Dispose() { }
         }
 
-        private sealed class InMemoryRepository<T> : IRepository<T> where T : class
+        internal sealed class InMemoryRepository<T> : IRepository<T> where T : class
         {
             private readonly List<T> _items = new();
 

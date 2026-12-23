@@ -49,7 +49,7 @@ namespace Modules.Timesheet.Api
                 Month = month,
                 Year = year,
                 SelectedTeacherId = teacherId,
-                ViewAllTeachers = await _permissions.HasAsync(TimesheetAuthorizationCatalog.ViewAll, cancellationToken),
+                ViewAllScope = await _permissions.GetScopeAsync(TimesheetAuthorizationCatalog.ViewAll, cancellationToken),
                 Page = page,
                 PageSize = pageSize
             });

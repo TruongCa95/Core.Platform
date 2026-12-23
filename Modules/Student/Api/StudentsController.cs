@@ -40,7 +40,8 @@ namespace Modules.Student.Api
             [FromQuery] int pageSize = 20,
             [FromQuery] string? search = null,
             [FromQuery] bool? isActive = null,
-            [FromQuery] Guid? classroomId = null)
+            [FromQuery] Guid? classroomId = null,
+            [FromQuery] Guid? orgUnitId = null)
         {
             var result = await _query.Send(new GetListStudentQuery
             {
@@ -48,7 +49,8 @@ namespace Modules.Student.Api
                 PageSize = pageSize,
                 Search = search,
                 IsActive = isActive,
-                ClassroomId = classroomId
+                ClassroomId = classroomId,
+                OrgUnitId = orgUnitId
             });
             if (result == null || !result.Items.Any())
             {

@@ -17,6 +17,9 @@ using Modules.Notification.Infrastructure;
 using Modules.Payroll.Infrastructure;
 using Modules.Student.Infrastructure;
 using Modules.Timesheet.Infrastructure;
+using Modules.Organization.Infrastructure;
+using Modules.Audit.Infrastructure;
+using Modules.WorkSchedule.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -156,7 +159,10 @@ builder.Services.AddStudentModule()
                 .AddClassroomModule()
                 .AddTimesheetModule()
                 .AddPayrollModule()
-                .AddNotificationModule();
+                .AddNotificationModule()
+                .AddOrganizationModule()
+                .AddWorkScheduleModule()
+                .AddAuditModule();
 
 var connectionString = builder.Configuration.GetConnectionString("CorePlatformConnectionString");
 builder.Services.AddInfrastructure(connectionString);
@@ -181,7 +187,6 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseMiddleware<TenantMiddleware>();
 app.UseAuthorization();
-app.UseMiddleware<TenantInitializationMiddleware>();
 
 app.MapControllers();
 

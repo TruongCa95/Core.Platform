@@ -1,3 +1,4 @@
+using BuildingBlocks.Models;
 using Domain.Repositories;
 using MediatR;
 using Modules.Classroom.Contracts;
@@ -19,7 +20,7 @@ namespace Modules.Classroom.Application.Commands.UpdateClassrooms
         public async Task<bool> Handle(UpdateClassroomCommand request, CancellationToken cancellationToken)
         {
             var classroom = await _unitOfWork.Classrooms.GetOne(x => x.IsActive && x.Id == request.Id);
-            if (classroom == null)
+            if (classroom == null || !request.Scope.Includes(classroom.OrgUnitId))
             {
                 return false;
             }
@@ -35,6 +36,14 @@ namespace Modules.Classroom.Application.Commands.UpdateClassrooms
                 }
                 classroom.ClassCode = request.ClassCode;
             }
+
+            // Moving the class to another unit needs the scope of that unit too (the current one was checked above).
+            if (request.OrgUnitId is { } orgUnitId && orgUnitId != classroom.OrgUnitId)
+            {
+                if (!request.Scope.Includes(orgUnitId)) throw new OperationNotAllowedException();
+                classroom.OrgUnitId = orgUnitId;
+            }
+            if (request.DeliveryMode is { } mode) classroom.DeliveryMode = mode;
 
             var oldLevel = classroom.Level;
 

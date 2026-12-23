@@ -1,3 +1,4 @@
+using BuildingBlocks.Authorization.Enforcement;
 using BuildingBlocks.Identity;
 using BuildingBlocks.Models;
 using Domain.Entities.Payroll;
@@ -41,16 +42,16 @@ public class KpiChangeRequestTests
     private PayrollTimesheetSource Sessions => new(_uow, new ClassroomQueries(_uow));
 
     private Task<Guid> Request(KiEnums kpi, string note = "Lớp tiến bộ rõ") =>
-        new RequestKpiChangeCommandHandler(_uow, new ClassroomQueries(_uow), Sessions, _user.As(Manager), _directory, _notifications)
-            .Handle(new RequestKpiChangeCommand { ClassroomId = _class.Id, Year = Year, Month = Month, KPI = kpi, Note = note }, default);
+        new RequestKpiChangeCommandHandler(_uow, new ClassroomQueries(_uow), Sessions, _user.As(Manager), _directory, _notifications, new ClassUnitScope(new ClassroomQueries(_uow)))
+            .Handle(new RequestKpiChangeCommand { Scope = UnitScope.All, ClassroomId = _class.Id, Year = Year, Month = Month, KPI = kpi, Note = note }, default);
 
     private Task<bool> Approve(Guid id, Guid by) =>
-        new ApproveKpiChangeCommandHandler(_uow, new ClassroomQueries(_uow), Sessions, _user.As(by), _directory, _notifications)
-            .Handle(new ApproveKpiChangeCommand { Id = id }, default);
+        new ApproveKpiChangeCommandHandler(_uow, new ClassroomQueries(_uow), Sessions, _user.As(by), _directory, _notifications, new ClassUnitScope(new ClassroomQueries(_uow)))
+            .Handle(new ApproveKpiChangeCommand { Scope = UnitScope.All, Id = id }, default);
 
     private Task<bool> Reject(Guid id, Guid by, string note = "Chưa đủ căn cứ") =>
-        new RejectKpiChangeCommandHandler(_uow, new ClassroomQueries(_uow), _user.As(by), _directory, _notifications)
-            .Handle(new RejectKpiChangeCommand { Id = id, Note = note }, default);
+        new RejectKpiChangeCommandHandler(_uow, new ClassroomQueries(_uow), _user.As(by), _directory, _notifications, new ClassUnitScope(new ClassroomQueries(_uow)))
+            .Handle(new RejectKpiChangeCommand { Scope = UnitScope.All, Id = id, Note = note }, default);
 
     private KpiChangeRequest RequestOf(Guid id) => _uow.KpiChangeRequests.As().Items.Single(r => r.Id == id);
     private TeacherClassMonthlyKPI? KpiInForce() => _uow.TeacherClassMonthlyKPIs.As().Items.SingleOrDefault(k => k.ClassroomId == _class.Id);
@@ -217,5 +218,48 @@ public class KpiChangeRequestTests
         {
             public Task<CurrentUser> GetAsync(CancellationToken cancellationToken = default) => Task.FromResult(user);
         }
+    }
+
+    // ---- unit scope (HR extension, Phase 1)
+
+    private Task<Guid> RequestIn(UnitScope scope) =>
+        new RequestKpiChangeCommandHandler(_uow, new ClassroomQueries(_uow), Sessions, _user.As(Manager), _directory, _notifications, new ClassUnitScope(new ClassroomQueries(_uow)))
+            .Handle(new RequestKpiChangeCommand { Scope = scope, ClassroomId = _class.Id, Year = Year, Month = Month, KPI = KiEnums.A, Note = "Lớp tiến bộ rõ" }, default);
+
+    [Fact]
+    public async Task AClassOfAnotherUnitCannotBeRequested()
+    {
+        _class.OrgUnitId = Guid.NewGuid();
+
+        await Assert.ThrowsAsync<OperationNotAllowedException>(() => RequestIn(UnitScope.Of(new[] { Guid.NewGuid() })));
+        await Assert.ThrowsAsync<OperationNotAllowedException>(() => RequestIn(UnitScope.None));
+        Assert.Empty(_uow.KpiChangeRequests.As().Items);
+    }
+
+    [Fact]
+    public async Task AClassOfTheCallersUnitCanBeRequested()
+    {
+        _class.OrgUnitId = Guid.NewGuid();
+
+        var id = await RequestIn(UnitScope.Of(new[] { _class.OrgUnitId!.Value }));
+
+        Assert.Equal(KpiChangeRequestStatus.Pending, RequestOf(id).Status);
+    }
+
+    [Fact]
+    public async Task ARequestOfAClassOutsideTheCallersUnitsCannotBeApprovedOrRejected()
+    {
+        _class.OrgUnitId = Guid.NewGuid();
+        var id = await RequestIn(UnitScope.All);
+        var other = UnitScope.Of(new[] { Guid.NewGuid() });
+        var scope = new ClassUnitScope(new ClassroomQueries(_uow));
+
+        await Assert.ThrowsAsync<OperationNotAllowedException>(() =>
+            new ApproveKpiChangeCommandHandler(_uow, new ClassroomQueries(_uow), Sessions, _user.As(Director), _directory, _notifications, scope)
+                .Handle(new ApproveKpiChangeCommand { Scope = other, Id = id }, default));
+        await Assert.ThrowsAsync<OperationNotAllowedException>(() =>
+            new RejectKpiChangeCommandHandler(_uow, new ClassroomQueries(_uow), _user.As(Director), _directory, _notifications, scope)
+                .Handle(new RejectKpiChangeCommand { Scope = other, Id = id, Note = "Không đủ căn cứ" }, default));
+        Assert.Equal(KpiChangeRequestStatus.Pending, RequestOf(id).Status);
     }
 }

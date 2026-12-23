@@ -4,6 +4,7 @@ using BuildingBlocks.Models;
 using Domain.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Modules.Classroom.Contracts;
+using Modules.Timesheet.Application.Messages;
 using Modules.Timesheet.Authorization;
 
 namespace Modules.Timesheet.Application.Services
@@ -12,7 +13,8 @@ namespace Modules.Timesheet.Application.Services
     /// Who may create, change or delete a timesheet session, and when (see <see cref="ITimesheetLockGuard"/>).
     /// A session belongs to the teacher who taught it: the recorded substitute, else the class's own teacher. Both the
     /// ownership and the month closing are judged for that owner, never for whoever happens to make the change, so one
-    /// teacher can neither change another's sessions nor change them in a month the owner already handed in.
+    /// teacher can neither change another's sessions nor change them in a month the owner already handed in. A session
+    /// belongs to the unit of its class: a role held in one unit reaches only that unit's sessions.
     /// </summary>
     public sealed class TimesheetLockGuard : ITimesheetLockGuard
     {
@@ -29,55 +31,59 @@ namespace Modules.Timesheet.Application.Services
             _classrooms = classrooms;
         }
 
-        public async Task EnsureCanChangeAsync(IReadOnlyCollection<TimesheetSessionRef> sessions, CancellationToken cancellationToken = default)
+        public async Task EnsureCanChangeAsync(IReadOnlyCollection<TimesheetSessionRef> sessions, CancellationToken cancellationToken = default,
+            UnitScope? writeScope = null)
         {
             if (sessions.Count == 0) return;
 
             var classIds = sessions.Select(s => s.ClassroomId).Where(id => id != Guid.Empty).Distinct().ToList();
-            var classTeachers = classIds.Count == 0
-                ? new Dictionary<Guid, Guid?>()
-                : (await _classrooms.GetByIdsAsync(classIds, cancellationToken)).ToDictionary(c => c.Id, c => c.TeacherId);
+            var classes = classIds.Count == 0
+                ? new Dictionary<Guid, ClassroomSummary>()
+                : (await _classrooms.GetByIdsAsync(classIds, cancellationToken)).ToDictionary(c => c.Id);
             Guid? OwnerOf(TimesheetSessionRef s) =>
                 s.SubstituteTeacherId is Guid sub && sub != Guid.Empty ? sub
-                : classTeachers.TryGetValue(s.ClassroomId, out var teacher) && teacher != Guid.Empty ? teacher
+                : classes.TryGetValue(s.ClassroomId, out var c) && c.TeacherId is { } teacher && teacher != Guid.Empty ? teacher
                 : null;
+            Guid? CenterOf(TimesheetSessionRef s) => classes.TryGetValue(s.ClassroomId, out var c) ? c.OrgUnitId : null;
 
-            // 1. Ownership. Changing everyone's timesheets goes with seeing everyone's (TIMESHEET.VIEW_ALL).
-            if (!await _permissions.HasAsync(TimesheetAuthorizationCatalog.ViewAll, cancellationToken))
+            // 0. Units: the write permission must reach the unit of every session's class.
+            if (writeScope is { IsAll: false } && sessions.Any(s => !writeScope.Includes(CenterOf(s))))
+                throw new OperationNotAllowedException(TimesheetMessages.SessionOutsideUnits);
+
+            // 1. Ownership. Changing everyone's timesheets goes with seeing everyone's (TIMESHEET.VIEW_ALL), in the
+            //    units where it is held.
+            var viewAll = await _permissions.GetScopeAsync(TimesheetAuthorizationCatalog.ViewAll, cancellationToken);
+            if (!viewAll.IsAll)
             {
-                var user = await _currentUser.GetAsync(cancellationToken);
-                if (user.UserId is not Guid me || sessions.Any(s => OwnerOf(s) != me))
-                {
-                    throw new OperationNotAllowedException(
-                        "Bạn chỉ được thêm, sửa hoặc xóa buổi dạy của chính mình (buổi bạn dạy, kể cả dạy thay).");
-                }
+                var me = (await _currentUser.GetAsync(cancellationToken)).UserId;
+                if (sessions.Any(s => !viewAll.Includes(CenterOf(s)) && (me is null || OwnerOf(s) != me)))
+                    throw new OperationNotAllowedException(TimesheetMessages.OnlyOwnSessions);
             }
 
             // 2. Month closing, for each owner. Editing locked or submitted months is a permission of its own.
-            if (await _permissions.HasAsync(TimesheetAuthorizationCatalog.LockedEdit, cancellationToken)) return;
+            var lockedEdit = await _permissions.GetScopeAsync(TimesheetAuthorizationCatalog.LockedEdit, cancellationToken);
+            if (lockedEdit.IsAll) return;
             var caller = (await _currentUser.GetAsync(cancellationToken)).UserId;
             var now = DateTime.UtcNow;
-            foreach (var (year, month, owner) in sessions.Select(s => (s.Date.Year, s.Date.Month, OwnerOf(s))).Distinct())
+            var closingChecks = sessions.Where(s => !lockedEdit.Includes(CenterOf(s)))
+                .Select(s => (s.Date.Year, s.Date.Month, Owner: OwnerOf(s))).Distinct();
+            foreach (var (year, month, owner) in closingChecks)
             {
                 var period = await _unitOfWork.TimesheetPeriods.GetAll()
                     .FirstOrDefaultAsync(p => p.Year == year && p.Month == month, cancellationToken);
                 var locked = period?.IsLocked(now) == true;
-
                 // A month the owner already submitted (or that was finalized for them) is closed even before its closing date.
                 var status = owner is Guid teacherId
                     ? (await _unitOfWork.TimesheetSubmissions.GetAll()
                         .FirstOrDefaultAsync(s => s.TeacherId == teacherId && s.Year == year && s.Month == month, cancellationToken))?.Status
                     : null;
-
                 if (!TimesheetLockRules.CanEdit(false, locked, status))
                 {
                     var mine = owner is not null && owner == caller;
-                    throw new TimesheetLockedException(
-                        locked
-                            ? $"Timesheet tháng {month}/{year} đã bị khóa, bạn không thể chỉnh sửa. Hãy liên hệ admin nếu cần thay đổi."
-                            : mine
-                                ? $"Bạn đã submit timesheet tháng {month}/{year} nên không chỉnh sửa được nữa. Hãy liên hệ admin để mở lại nếu cần thay đổi."
-                                : $"Giáo viên của buổi dạy đã submit timesheet tháng {month}/{year} nên không chỉnh sửa được nữa. Hãy mở lại tháng cho giáo viên trước nếu cần thay đổi.");
+                    var message = locked ? TimesheetMessages.MonthLocked
+                        : mine ? TimesheetMessages.OwnMonthSubmitted
+                        : TimesheetMessages.OwnerMonthSubmitted;
+                    throw new TimesheetLockedException(string.Format(message, month, year));
                 }
             }
         }
