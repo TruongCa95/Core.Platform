@@ -1,6 +1,7 @@
 using Domain.Enums;
 using Domain.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Modules.Approval.Contracts;
 using Modules.Classroom.Contracts;
 using Modules.Payroll.Contracts;
 
@@ -11,11 +12,13 @@ namespace Modules.Timesheet.Application.Services
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IClassroomQueries _classrooms;
+        private readonly IApprovalRequests? _approvals;
 
-        public PayrollTimesheetSource(IUnitOfWork unitOfWork, IClassroomQueries classrooms)
+        public PayrollTimesheetSource(IUnitOfWork unitOfWork, IClassroomQueries classrooms, IApprovalRequests? approvals = null)
         {
             _unitOfWork = unitOfWork;
             _classrooms = classrooms;
+            _approvals = approvals;
         }
 
         public async Task<IReadOnlyList<PayrollSession>> GetSessionsAsync(DateTime fromDate, DateTime toDate, Guid? teacherId = null, CancellationToken cancellationToken = default)
@@ -71,6 +74,13 @@ namespace Modules.Timesheet.Application.Services
                 .Where(s => s.Year == year && s.Month == month)
                 .ToListAsync(cancellationToken);
             return rows.GroupBy(s => s.TeacherId).ToDictionary(g => g.Key, g => g.First().Status);
+        }
+
+        public async Task<IReadOnlySet<Guid>> GetApprovalHoldsAsync(int year, int month, CancellationToken cancellationToken = default)
+        {
+            if (_approvals == null) return new HashSet<Guid>();
+            var held = await _approvals.GetHeldAsync(TimesheetMonthApprovalProcess.Type, year, month, cancellationToken);
+            return held.Where(h => h.SubjectUserId.HasValue).Select(h => h.SubjectUserId!.Value).ToHashSet();
         }
 
         public async Task<IReadOnlyList<PayrollMonth>> GetLockedMonthsAsync(CancellationToken cancellationToken = default)

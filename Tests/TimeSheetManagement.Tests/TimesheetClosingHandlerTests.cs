@@ -3,6 +3,8 @@ using BuildingBlocks.Identity;
 using Domain.Entities.Payroll;
 using Domain.Entities.TimeSheet;
 using Domain.Enums;
+using Modules.Audit.Application.Services;
+using Modules.Timesheet.Application.Services;
 using Modules.Timesheet.Application.Commands.ReopenTimesheetMonth;
 using Modules.Timesheet.Application.Commands.SubmitTimesheetMonth;
 using Modules.Timesheet.Application.Queries.GetListMonthClosingStatus;
@@ -24,8 +26,23 @@ namespace TimeSheetManagement.Tests
         private readonly PayrollPaymentTests.FakeNotifications _notifications = new();
         private readonly Grants _grants = new("TIMESHEET.SUBMIT");
 
+        private TimesheetAuditLog Log() => new(new AuditTrail(_uow, _user, new AuditNoticeQueue()));
+
         private Task<bool> Submit() =>
-            new SubmitTimesheetMonthCommandHandler(_uow, _user, _directory, _notifications).Handle(new SubmitTimesheetMonthCommand { Year = Year, Month = Month }, default);
+            new SubmitTimesheetMonthCommandHandler(_uow, _user, _directory, _notifications, Log()).Handle(new SubmitTimesheetMonthCommand { Year = Year, Month = Month }, default);
+
+        [Fact]
+        public async Task SubmittingIsLoggedWithBeforeAndAfterAndNoSecondNotice()
+        {
+            SetClosingDate(DateTime.UtcNow.AddDays(5));
+            await Submit();
+
+            var line = Assert.Single(_uow.AuditEntries.As().Items);
+            Assert.Equal("TIMESHEET", line.Module);
+            Assert.Equal(TimesheetAuditActions.Submitted, line.Action);
+            Assert.Contains("Submitted", line.After);
+            Assert.Contains("11/2026", line.Summary);
+        }
 
         private void SetClosingDate(DateTime utc) => _uow.Periods.Items.Add(new TimesheetPeriod { Year = Year, Month = Month, LockAt = utc });
 
@@ -58,7 +75,7 @@ namespace TimeSheetManagement.Tests
         {
             _uow.PayrollPayments.As().Items.Add(new PayrollPayment { TeacherId = Teacher, Year = Year, Month = Month, Status = PayrollPaymentStatus.Approved });
             var handler = new ReopenTimesheetMonthCommandHandler(_uow, _user, _directory, _notifications, new Grants("TIMESHEET.REOPEN"),
-                new PayrollRates(_uow, new CalculationSalaryService(_uow)));
+                new PayrollRates(_uow, new CalculationSalaryService(_uow)), Log());
 
             var error = await Assert.ThrowsAsync<ArgumentException>(() =>
                 handler.Handle(new ReopenTimesheetMonthCommand { TeacherId = Teacher, Year = Year, Month = Month }, default));

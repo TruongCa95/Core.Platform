@@ -36,6 +36,7 @@
     <ProjectReference Include="..\Modules\Organization\Organization.csproj" />
     <ProjectReference Include="..\Modules\WorkSchedule\WorkSchedule.csproj" />
     <ProjectReference Include="..\Modules\Audit\Audit.csproj" />
+    <ProjectReference Include="..\Modules\Approval\Approval.csproj" />
   </ItemGroup>
 
 </Project>

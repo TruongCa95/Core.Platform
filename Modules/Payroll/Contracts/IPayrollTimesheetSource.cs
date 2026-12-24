@@ -26,5 +26,12 @@ namespace Modules.Payroll.Contracts
 
         /// <summary>Months locked in Chốt công as of now (what applies to them must not change).</summary>
         Task<IReadOnlyList<PayrollMonth>> GetLockedMonthsAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Teachers whose month is in the approval flow (an active request of the Enforce flow): not ready for payroll approval whatever their
+        /// closing status says. The default (no flow) holds nobody, so every other implementer behaves as before.
+        /// </summary>
+        Task<IReadOnlySet<Guid>> GetApprovalHoldsAsync(int year, int month, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlySet<Guid>>(new HashSet<Guid>());
     }
 }

@@ -6,6 +6,7 @@ using Domain.Repositories;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Modules.Classroom.Contracts;
+using Modules.Payroll.Application.Messages;
 using Modules.Payroll.Application.Services;
 
 namespace Modules.Payroll.Application.Commands.RejectKpiChange
@@ -18,11 +19,13 @@ namespace Modules.Payroll.Application.Commands.RejectKpiChange
         private readonly ICurrentUserService _currentUser;
         private readonly IUserDirectory _directory;
         private readonly INotificationService _notifications;
+        private readonly PayrollAuditLog _log;
 
         public RejectKpiChangeCommandHandler(
             IUnitOfWork unitOfWork, IClassroomQueries classrooms, ICurrentUserService currentUser,
-            IUserDirectory directory, INotificationService notifications, IClassUnitScope unitScope)
+            IUserDirectory directory, INotificationService notifications, IClassUnitScope unitScope, PayrollAuditLog log)
         {
+            _log = log;
             _unitScope = unitScope;
             _unitOfWork = unitOfWork;
             _classrooms = classrooms;
@@ -35,20 +38,18 @@ namespace Modules.Payroll.Application.Commands.RejectKpiChange
         {
             var change = await _unitOfWork.KpiChangeRequests
                              .GetListByCondition(r => r.IsActive && r.Id == request.Id).FirstOrDefaultAsync(cancellationToken)
-                         ?? throw new KeyNotFoundException("Không tìm thấy yêu cầu thay đổi KPI.");
+                         ?? throw new KeyNotFoundException(PayrollMessages.KpiRequestNotFound);
             if (change.Status != KpiChangeRequestStatus.Pending)
             {
-                throw new ArgumentException("Yêu cầu này đã được xử lý hoặc đã được thay bằng yêu cầu mới hơn.");
+                throw new ArgumentException(PayrollMessages.KpiRequestHandled);
             }
-
-            await _unitScope.EnsureInScopeAsync(request.Scope, new[] { change.ClassroomId }, cancellationToken);
 
             await _unitScope.EnsureInScopeAsync(request.Scope, new[] { change.ClassroomId }, cancellationToken);
 
             var user = await _currentUser.GetAsync(cancellationToken);
             if (change.RequestedById != null && change.RequestedById == user.UserId)
             {
-                throw new OperationNotAllowedException("Bạn không thể tự xử lý yêu cầu thay đổi KPI của chính mình.");
+                throw new OperationNotAllowedException(PayrollMessages.KpiCannotHandleOwn);
             }
 
             var now = DateTime.UtcNow;
@@ -61,16 +62,20 @@ namespace Modules.Payroll.Application.Commands.RejectKpiChange
             change.UpdatedDate = now;
             await _unitOfWork.KpiChangeRequests.UpdateAsync(change);
 
+            var classroom = await _classrooms.FindAsync(change.ClassroomId, cancellationToken);
+            var classCode = classroom?.ClassCode ?? string.Empty;
+            await _log.KpiAsync(PayrollAuditActions.KpiRejected, classCode, change.Year, change.Month, classroom?.OrgUnitId,
+                change.CurrentKPI, change.RequestedKPI, change.ReviewNote, cancellationToken);
+
             if (change.RequestedById is Guid requesterId)
             {
                 var requester = await _directory.FindByIdAsync(user.TenantId, requesterId, cancellationToken);
-                var classCode = (await _classrooms.FindAsync(change.ClassroomId, cancellationToken))?.ClassCode ?? string.Empty;
                 if (requester != null)
                 {
                     await _notifications.NotifyAsync(new[] { requester }, new NotificationMessage(
                         "KPI_CHANGE_REJECTED",
-                        $"Yêu cầu đổi KPI lớp {classCode} tháng {change.Month}/{change.Year} bị từ chối",
-                        $"{user.Username} đã từ chối đổi KPI lớp {classCode} tháng {change.Month}/{change.Year} sang {KpiLabels.Of(change.RequestedKPI)}. Lý do: {change.ReviewNote}",
+                        string.Format(PayrollMessages.NoticeKpiRejectedTitle, classCode, change.Month, change.Year),
+                        string.Format(PayrollMessages.NoticeKpiRejectedBody, user.Username, classCode, change.Month, change.Year, KpiLabels.Of(change.RequestedKPI), change.ReviewNote),
                         change.Year, change.Month), cancellationToken);
                 }
             }

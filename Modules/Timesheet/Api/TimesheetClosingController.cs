@@ -7,6 +7,7 @@ using Modules.Timesheet.Application.Commands.FinalizeTimesheetMonth;
 using Modules.Timesheet.Application.Commands.ReopenTimesheetMonth;
 using Modules.Timesheet.Application.Commands.SetTimesheetPeriodLock;
 using Modules.Timesheet.Application.Commands.SubmitTimesheetMonth;
+using Modules.Timesheet.Application.Commands.SubmitTimesheetMonthOnBehalf;
 using Modules.Timesheet.Application.Queries.GetListMonthClosingStatus;
 using Modules.Timesheet.Application.Queries.GetListTimesheetSubmission;
 using Modules.Timesheet.Application.Queries.GetMonthClosingStatus;
@@ -76,6 +77,15 @@ namespace Modules.Timesheet.Api
         [HttpPost("submit")]
         [HasPermission(TimesheetAuthorizationCatalog.Submit)]
         public async Task<IActionResult> Submit([FromBody] SubmitTimesheetMonthCommand command)
+        {
+            var result = await _command.Send(command);
+            return Ok(result);
+        }
+
+        /// <summary>Someone with the permission: submit a teacher's month into the approval flow on their behalf (only while the flow is enforced).</summary>
+        [HttpPost("submit-on-behalf")]
+        [HasPermission(TimesheetAuthorizationCatalog.SubmitOnBehalf)]
+        public async Task<IActionResult> SubmitOnBehalf([FromBody] SubmitTimesheetMonthOnBehalfCommand command)
         {
             var result = await _command.Send(command);
             return Ok(result);

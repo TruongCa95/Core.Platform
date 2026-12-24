@@ -7,6 +7,7 @@ using Domain.Repositories;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Modules.Organization.Application.Messages;
+using Modules.Organization.Application.Services;
 using Modules.Organization.Contracts;
 
 namespace Modules.Organization.Application.Commands.ImportTeachers
@@ -23,8 +24,12 @@ namespace Modules.Organization.Application.Commands.ImportTeachers
         private readonly IUserDirectory _directory;
         private readonly ITenantContext _tenant;
 
-        public ImportTeachersCommandHandler(IUnitOfWork unitOfWork, ITeachingHistorySource history, IUserDirectory directory, ITenantContext tenant)
+        private readonly OrganizationAuditLog _log;
+
+        public ImportTeachersCommandHandler(IUnitOfWork unitOfWork, ITeachingHistorySource history, IUserDirectory directory, ITenantContext tenant,
+            OrganizationAuditLog log)
         {
+            _log = log;
             _unitOfWork = unitOfWork;
             _history = history;
             _directory = directory;
@@ -91,6 +96,7 @@ namespace Modules.Organization.Application.Commands.ImportTeachers
                 }
             }
 
+            if (created > 0) await _log.ImportedAsync(created, assignmentsCreated, cancellationToken);
             await _unitOfWork.CompleteAsync();
             return new ImportTeachersResult(created, assignmentsCreated, linked.Count, withoutCenter, notInDirectory);
         }

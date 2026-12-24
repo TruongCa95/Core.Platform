@@ -1,6 +1,7 @@
 using Domain.Entities.Organization;
 using Domain.Entities.Payroll;
 using Domain.Entities.TimeSheet;
+using Domain.Entities.Approval;
 using Domain.Entities.Audit;
 using Domain.Entities.WorkSchedule;
 
@@ -38,6 +39,16 @@ namespace Domain.Repositories
         IRepository<WorkScheduleEntry> WorkScheduleEntries { get; }
         IRepository<AuditEntry> AuditEntries { get; }
         IRepository<WorkConflictReview> WorkConflictReviews { get; }
+        IRepository<ApprovalProcessSetting> ApprovalProcessSettings { get; }
+        IRepository<ApprovalDefinition> ApprovalDefinitions { get; }
+        IRepository<ApprovalDefinitionVersion> ApprovalDefinitionVersions { get; }
+        IRepository<ApprovalLevel> ApprovalLevels { get; }
+        IRepository<ApprovalInstance> ApprovalInstances { get; }
+        IRepository<ApprovalInstanceUnit> ApprovalInstanceUnits { get; }
+        IRepository<ApprovalTask> ApprovalTasks { get; }
+        IRepository<ApprovalTaskCandidate> ApprovalTaskCandidates { get; }
+        IRepository<ApprovalAction> ApprovalActions { get; }
+        IRepository<ApprovalShadowRun> ApprovalShadowRuns { get; }
         /// <summary>
         /// Saves every change of the request in one SaveChanges (one database transaction): repositories only stage
         /// changes. Runs the commit checks first (e.g. the second check of a high-risk permission); if one refuses,

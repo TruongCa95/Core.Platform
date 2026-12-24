@@ -16,6 +16,7 @@ namespace Modules.Payroll.Infrastructure
             services.AddScoped<ITaxService, TaxService>();
             services.AddScoped<IMonthlyPayrollCalculator, MonthlyPayrollCalculator>();
             // What other modules may ask of Payroll.
+            services.AddScoped<PayrollAuditLog>();
             services.AddScoped<PayrollRates>();
             services.AddScoped<IPayrollRates>(sp => sp.GetRequiredService<PayrollRates>());
             services.AddScoped<IPayrollPaymentQueries>(sp => sp.GetRequiredService<PayrollRates>());

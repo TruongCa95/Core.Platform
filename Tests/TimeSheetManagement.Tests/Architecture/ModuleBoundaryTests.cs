@@ -54,6 +54,16 @@ public class ModuleBoundaryTests
         ["WorkScheduleRules"] = "WorkSchedule",   // weekly repeating rules (their sessions are computed)
         ["WorkScheduleEntries"] = "WorkSchedule", // one-off shifts and stored exceptions
         ["AuditEntries"] = "Audit",               // the change log of every module (they write it through IAuditTrail)
+        ["ApprovalProcessSettings"] = "Approval",
+        ["ApprovalDefinitions"] = "Approval",
+        ["ApprovalDefinitionVersions"] = "Approval",
+        ["ApprovalLevels"] = "Approval",
+        ["ApprovalInstances"] = "Approval",
+        ["ApprovalInstanceUnits"] = "Approval",
+        ["ApprovalTasks"] = "Approval",
+        ["ApprovalTaskCandidates"] = "Approval",
+        ["ApprovalActions"] = "Approval",
+        ["ApprovalShadowRuns"] = "Approval",      // what Shadow mode would have done (written through IApprovalRequests.RecordShadowAsync)
         ["WorkConflictReviews"] = "WorkSchedule", // overlaps with teaching a manager has seen
     };
 

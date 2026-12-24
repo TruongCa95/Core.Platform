@@ -26,6 +26,8 @@ public class PayrollPaymentTests
     private readonly FakeDirectory _directory = new();
     private readonly FakeNotifications _notifications = new();
     private readonly FakeCurrentUser _currentUser = new();
+
+    private PayrollAuditLog Log() => new(new Modules.Audit.Application.Services.AuditTrail(_uow, _currentUser, new Modules.Audit.Application.Services.AuditNoticeQueue()));
     private readonly MonthlyPayrollCalculator _calculator;
     private PayrollTimesheetSource Sessions => new(_uow, new ClassroomQueries(_uow));
     private readonly Guid _t1 = Guid.NewGuid(), _t2 = Guid.NewGuid();
@@ -74,13 +76,13 @@ public class PayrollPaymentTests
     private Task<PayrollActionResultDTO> Approve(params Guid[] teachers) => ApproveWith(teachers, Array.Empty<PayrollAdjustmentInput>());
 
     private Task<PayrollActionResultDTO> ApproveWith(Guid[] teachers, params PayrollAdjustmentInput[] adjustments) =>
-        new ApprovePayrollCommandHandler(_uow, _calculator, _currentUser, _directory, _notifications, Sessions, new TaxService(_uow))
+        new ApprovePayrollCommandHandler(_uow, _calculator, _currentUser, _directory, _notifications, Sessions, new TaxService(_uow), Log())
             .Handle(new ApprovePayrollCommand { Year = Year, Month = Month, TeacherIds = teachers.ToList(), Adjustments = adjustments.ToList() }, default);
 
     private Task<PayrollActionResultDTO> MarkPaid(params Guid[] teachers) => MarkPaidWith(teachers, Array.Empty<PayrollAdjustmentInput>());
 
     private Task<PayrollActionResultDTO> MarkPaidWith(Guid[] teachers, params PayrollAdjustmentInput[] adjustments) =>
-        new MarkPayrollPaidCommandHandler(_uow, _currentUser, _directory, _notifications, new TaxService(_uow))
+        new MarkPayrollPaidCommandHandler(_uow, _currentUser, _directory, _notifications, new TaxService(_uow), Log())
             .Handle(new MarkPayrollPaidCommand
             {
                 Year = Year, Month = Month, TeacherIds = teachers.ToList(), PaidOn = new DateTime(2026, 12, 5), Adjustments = adjustments.ToList(),
@@ -125,6 +127,23 @@ public class PayrollPaymentTests
         Assert.Equal(2, result.Done);
         Assert.Empty(result.Skipped);
         Assert.Equal(PayrollPaymentStatus.Approved, PaymentOf(_t2).Status);
+    }
+
+    [Fact]
+    public async Task EveryStepOfAPaymentIsLoggedOnceWithItsAmountsAndNoUnit()
+    {
+        await Approve(_t1);
+        await MarkPaid(_t1);
+        await new UndoPayrollPaidCommandHandler(_uow, _currentUser, _directory, Log()).Handle(new UndoPayrollPaidCommand { Year = Year, Month = Month, TeacherId = _t1 }, default);
+        await new RevokePayrollApprovalCommandHandler(_uow, _directory, _currentUser, Log()).Handle(new RevokePayrollApprovalCommand { Year = Year, Month = Month, TeacherId = _t1 }, default);
+
+        var lines = _uow.AuditEntries.As().Items.OrderBy(e => e.OccurredAtUtc).ToList();
+        Assert.Equal(new[] { PayrollAuditActions.PaymentApproved, PayrollAuditActions.PaymentPaid, PayrollAuditActions.PaymentPaidUndone, PayrollAuditActions.PaymentRevoked },
+            lines.Select(l => l.Action));
+        Assert.All(lines, l => { Assert.Equal("PAYROLL", l.Module); Assert.Null(l.OrgUnitId); });
+        Assert.Contains("415.000", lines[0].After);   // the approved gross
+        Assert.Null(lines[3].After);                   // a withdrawn approval has no state afterwards
+        Assert.NotNull(lines[3].Before);
     }
 
     [Fact]
@@ -179,11 +198,11 @@ public class PayrollPaymentTests
         await MarkPaid(_t1);
         var revoke = new RevokePayrollApprovalCommand { Year = Year, Month = Month, TeacherId = _t1 };
 
-        await Assert.ThrowsAsync<ArgumentException>(() => new RevokePayrollApprovalCommandHandler(_uow).Handle(revoke, default));
+        await Assert.ThrowsAsync<ArgumentException>(() => new RevokePayrollApprovalCommandHandler(_uow, _directory, _currentUser, Log()).Handle(revoke, default));
 
-        Assert.True(await new UndoPayrollPaidCommandHandler(_uow, _currentUser).Handle(new UndoPayrollPaidCommand { Year = Year, Month = Month, TeacherId = _t1 }, default));
+        Assert.True(await new UndoPayrollPaidCommandHandler(_uow, _currentUser, _directory, Log()).Handle(new UndoPayrollPaidCommand { Year = Year, Month = Month, TeacherId = _t1 }, default));
         Assert.Equal(PayrollPaymentStatus.Approved, PaymentOf(_t1).Status);
-        Assert.True(await new RevokePayrollApprovalCommandHandler(_uow).Handle(revoke, default));
+        Assert.True(await new RevokePayrollApprovalCommandHandler(_uow, _directory, _currentUser, Log()).Handle(revoke, default));
         Assert.Empty(_uow.PayrollPayments.As().Items);
     }
 
@@ -255,7 +274,7 @@ public class PayrollPaymentTests
         Assert.Equal(535_700m, (await Report()).Rows.Single(r => r.TeacherId == _t1).Net);
 
         // Undoing "paid" drops the corrections and keeps the approval's bonus.
-        await new UndoPayrollPaidCommandHandler(_uow, _currentUser).Handle(new UndoPayrollPaidCommand { Year = Year, Month = Month, TeacherId = _t1 }, default);
+        await new UndoPayrollPaidCommandHandler(_uow, _currentUser, _directory, Log()).Handle(new UndoPayrollPaidCommand { Year = Year, Month = Month, TeacherId = _t1 }, default);
         Assert.Null(PaymentOf(_t1).PaidNet);
         Assert.Equal(PayrollAdjustmentStage.Approval, Assert.Single(_uow.PayrollAdjustments.As().Items).Stage);
     }
@@ -265,7 +284,7 @@ public class PayrollPaymentTests
     {
         await ApproveWith(new[] { _t1 }, Adjust(_t1, PayrollAdjustmentKind.Bonus, 100_000, PayrollAdjustmentTarget.Net));
 
-        await new RevokePayrollApprovalCommandHandler(_uow).Handle(new RevokePayrollApprovalCommand { Year = Year, Month = Month, TeacherId = _t1 }, default);
+        await new RevokePayrollApprovalCommandHandler(_uow, _directory, _currentUser, Log()).Handle(new RevokePayrollApprovalCommand { Year = Year, Month = Month, TeacherId = _t1 }, default);
 
         Assert.Empty(_uow.PayrollAdjustments.As().Items);
     }

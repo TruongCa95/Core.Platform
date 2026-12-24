@@ -30,6 +30,8 @@ public class KpiChangeRequestTests
     private readonly PayrollPaymentTests.FakeDirectory _directory = new();
     private readonly PayrollPaymentTests.FakeNotifications _notifications = new();
     private readonly SwitchableUser _user = new();
+
+    private PayrollAuditLog Log(Guid by) => new(new Modules.Audit.Application.Services.AuditTrail(_uow, _user.As(by), new Modules.Audit.Application.Services.AuditNoticeQueue()));
     private readonly ClassRoom _class;
 
     public KpiChangeRequestTests()
@@ -42,15 +44,15 @@ public class KpiChangeRequestTests
     private PayrollTimesheetSource Sessions => new(_uow, new ClassroomQueries(_uow));
 
     private Task<Guid> Request(KiEnums kpi, string note = "Lớp tiến bộ rõ") =>
-        new RequestKpiChangeCommandHandler(_uow, new ClassroomQueries(_uow), Sessions, _user.As(Manager), _directory, _notifications, new ClassUnitScope(new ClassroomQueries(_uow)))
+        new RequestKpiChangeCommandHandler(_uow, new ClassroomQueries(_uow), Sessions, _user.As(Manager), _directory, _notifications, new ClassUnitScope(new ClassroomQueries(_uow)), Log(Manager))
             .Handle(new RequestKpiChangeCommand { Scope = UnitScope.All, ClassroomId = _class.Id, Year = Year, Month = Month, KPI = kpi, Note = note }, default);
 
     private Task<bool> Approve(Guid id, Guid by) =>
-        new ApproveKpiChangeCommandHandler(_uow, new ClassroomQueries(_uow), Sessions, _user.As(by), _directory, _notifications, new ClassUnitScope(new ClassroomQueries(_uow)))
+        new ApproveKpiChangeCommandHandler(_uow, new ClassroomQueries(_uow), Sessions, _user.As(by), _directory, _notifications, new ClassUnitScope(new ClassroomQueries(_uow)), Log(by))
             .Handle(new ApproveKpiChangeCommand { Scope = UnitScope.All, Id = id }, default);
 
     private Task<bool> Reject(Guid id, Guid by, string note = "Chưa đủ căn cứ") =>
-        new RejectKpiChangeCommandHandler(_uow, new ClassroomQueries(_uow), _user.As(by), _directory, _notifications, new ClassUnitScope(new ClassroomQueries(_uow)))
+        new RejectKpiChangeCommandHandler(_uow, new ClassroomQueries(_uow), _user.As(by), _directory, _notifications, new ClassUnitScope(new ClassroomQueries(_uow)), Log(by))
             .Handle(new RejectKpiChangeCommand { Scope = UnitScope.All, Id = id, Note = note }, default);
 
     private KpiChangeRequest RequestOf(Guid id) => _uow.KpiChangeRequests.As().Items.Single(r => r.Id == id);
@@ -223,7 +225,7 @@ public class KpiChangeRequestTests
     // ---- unit scope (HR extension, Phase 1)
 
     private Task<Guid> RequestIn(UnitScope scope) =>
-        new RequestKpiChangeCommandHandler(_uow, new ClassroomQueries(_uow), Sessions, _user.As(Manager), _directory, _notifications, new ClassUnitScope(new ClassroomQueries(_uow)))
+        new RequestKpiChangeCommandHandler(_uow, new ClassroomQueries(_uow), Sessions, _user.As(Manager), _directory, _notifications, new ClassUnitScope(new ClassroomQueries(_uow)), Log(Manager))
             .Handle(new RequestKpiChangeCommand { Scope = scope, ClassroomId = _class.Id, Year = Year, Month = Month, KPI = KiEnums.A, Note = "Lớp tiến bộ rõ" }, default);
 
     [Fact]
@@ -255,10 +257,10 @@ public class KpiChangeRequestTests
         var scope = new ClassUnitScope(new ClassroomQueries(_uow));
 
         await Assert.ThrowsAsync<OperationNotAllowedException>(() =>
-            new ApproveKpiChangeCommandHandler(_uow, new ClassroomQueries(_uow), Sessions, _user.As(Director), _directory, _notifications, scope)
+            new ApproveKpiChangeCommandHandler(_uow, new ClassroomQueries(_uow), Sessions, _user.As(Director), _directory, _notifications, scope, Log(Director))
                 .Handle(new ApproveKpiChangeCommand { Scope = other, Id = id }, default));
         await Assert.ThrowsAsync<OperationNotAllowedException>(() =>
-            new RejectKpiChangeCommandHandler(_uow, new ClassroomQueries(_uow), _user.As(Director), _directory, _notifications, scope)
+            new RejectKpiChangeCommandHandler(_uow, new ClassroomQueries(_uow), _user.As(Director), _directory, _notifications, scope, Log(Director))
                 .Handle(new RejectKpiChangeCommand { Scope = other, Id = id, Note = "Không đủ căn cứ" }, default));
         Assert.Equal(KpiChangeRequestStatus.Pending, RequestOf(id).Status);
     }

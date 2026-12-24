@@ -7,6 +7,7 @@ using Domain.Repositories;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Modules.Classroom.Contracts;
+using Modules.Payroll.Application.Messages;
 using Modules.Payroll.Application.Services;
 using Modules.Payroll.Contracts;
 
@@ -21,12 +22,14 @@ namespace Modules.Payroll.Application.Commands.ApproveKpiChange
         private readonly ICurrentUserService _currentUser;
         private readonly IUserDirectory _directory;
         private readonly INotificationService _notifications;
+        private readonly PayrollAuditLog _log;
 
         public ApproveKpiChangeCommandHandler(
             IUnitOfWork unitOfWork, IClassroomQueries classrooms, IPayrollTimesheetSource timesheets,
             ICurrentUserService currentUser, IUserDirectory directory, INotificationService notifications,
-            IClassUnitScope unitScope)
+            IClassUnitScope unitScope, PayrollAuditLog log)
         {
+            _log = log;
             _unitScope = unitScope;
             _unitOfWork = unitOfWork;
             _classrooms = classrooms;
@@ -40,10 +43,10 @@ namespace Modules.Payroll.Application.Commands.ApproveKpiChange
         {
             var change = await _unitOfWork.KpiChangeRequests
                              .GetListByCondition(r => r.IsActive && r.Id == request.Id).FirstOrDefaultAsync(cancellationToken)
-                         ?? throw new KeyNotFoundException("Không tìm thấy yêu cầu thay đổi KPI.");
+                         ?? throw new KeyNotFoundException(PayrollMessages.KpiRequestNotFound);
             if (change.Status != KpiChangeRequestStatus.Pending)
             {
-                throw new ArgumentException("Yêu cầu này đã được xử lý hoặc đã được thay bằng yêu cầu mới hơn.");
+                throw new ArgumentException(PayrollMessages.KpiRequestHandled);
             }
 
             await _unitScope.EnsureInScopeAsync(request.Scope, new[] { change.ClassroomId }, cancellationToken);
@@ -52,7 +55,7 @@ namespace Modules.Payroll.Application.Commands.ApproveKpiChange
             // The point of the approval is a second pair of eyes.
             if (change.RequestedById != null && change.RequestedById == user.UserId)
             {
-                throw new OperationNotAllowedException("Bạn không thể tự duyệt yêu cầu thay đổi KPI của chính mình.");
+                throw new OperationNotAllowedException(PayrollMessages.KpiCannotApproveOwn);
             }
 
             var classroom = await KpiChangeRules.EnsureCanChangeAsync(
@@ -62,6 +65,7 @@ namespace Modules.Payroll.Application.Commands.ApproveKpiChange
             var kpi = await _unitOfWork.TeacherClassMonthlyKPIs
                 .GetListByCondition(k => k.ClassroomId == change.ClassroomId && k.Year == change.Year && k.Month == change.Month)
                 .FirstOrDefaultAsync(cancellationToken);
+            var kpiBefore = kpi is { IsActive: true } ? kpi.KPI : (KiEnums?)null;
             if (kpi != null)
             {
                 kpi.KPI = change.RequestedKPI;
@@ -98,11 +102,13 @@ namespace Modules.Payroll.Application.Commands.ApproveKpiChange
 
             await NotifyRequesterAsync(user, change.RequestedById, new NotificationMessage(
                 "KPI_CHANGE_APPROVED",
-                $"KPI lớp {classroom.ClassCode} tháng {change.Month}/{change.Year} đã được duyệt",
-                $"{user.Username} đã duyệt đổi KPI lớp {classroom.ClassCode} tháng {change.Month}/{change.Year} sang {KpiLabels.Of(change.RequestedKPI)}."
-                    + (string.IsNullOrEmpty(change.ReviewNote) ? string.Empty : $" Ghi chú: {change.ReviewNote}"),
+                string.Format(PayrollMessages.NoticeKpiApprovedTitle, classroom.ClassCode, change.Month, change.Year),
+                string.Format(PayrollMessages.NoticeKpiApprovedBody, user.Username, classroom.ClassCode, change.Month, change.Year, KpiLabels.Of(change.RequestedKPI))
+                    + (string.IsNullOrEmpty(change.ReviewNote) ? string.Empty : string.Format(PayrollMessages.NoticeKpiApprovedNote, change.ReviewNote)),
                 change.Year, change.Month), cancellationToken);
 
+            await _log.KpiAsync(PayrollAuditActions.KpiApproved, classroom.ClassCode, change.Year, change.Month, classroom.OrgUnitId,
+                kpiBefore, change.RequestedKPI, change.ReviewNote, cancellationToken);
             await _unitOfWork.CompleteAsync();
             return true;
         }

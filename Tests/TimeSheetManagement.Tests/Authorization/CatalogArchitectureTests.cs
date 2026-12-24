@@ -14,7 +14,7 @@ namespace TimeSheetManagement.Tests.Authorization;
 [Collection(PhaseSCollection.Name)]
 public sealed class CatalogArchitectureTests : IClassFixture<SecuredApiFactory>
 {
-    private static readonly string[] ExpectedModules = { "AUDIT", "CLASSROOM", "NOTIFICATION", "ORGANIZATION", "PAYROLL", "STUDENT", "TIMESHEET", "WORK_SCHEDULE" };
+    private static readonly string[] ExpectedModules = { "APPROVAL", "AUDIT", "CLASSROOM", "NOTIFICATION", "ORGANIZATION", "PAYROLL", "STUDENT", "TIMESHEET", "WORK_SCHEDULE" };
 
     private readonly SecuredApiFactory _factory;
 
@@ -32,7 +32,7 @@ public sealed class CatalogArchitectureTests : IClassFixture<SecuredApiFactory>
     public void ACatalogIsBuiltFromItsPermissionConstants()
     {
         var timesheet = new Modules.Timesheet.Authorization.TimesheetAuthorizationCatalog();
-        Assert.Equal(15, timesheet.Permissions.Count);
+        Assert.Equal(16, timesheet.Permissions.Count);
         Assert.Single(timesheet.Permissions, p => p.Kind == PermissionKind.Access && p.Code == "TIMESHEET.ACCESS");
         Assert.Equal(
             new[] { "TIMESHEET.FINALIZE", "TIMESHEET.PERIOD_LOCK", "TIMESHEET.REOPEN" },

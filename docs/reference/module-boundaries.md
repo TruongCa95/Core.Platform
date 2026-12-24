@@ -21,6 +21,7 @@ The rule is checked by `Tests/TimeSheetManagement.Tests/Architecture/ModuleBound
 | Payroll | `Salaries`, `KPICriterias`, `KPIScales`, `TeacherClassMonthlyKPIs`, `TaxContractTypes`, `TaxRules`, `TeacherTaxProfiles`, `PayrollPayments`, `RevenueEntries`, `KpiChangeRequests`, `PayrollAdjustments` |
 | Organization | `Positions`, `Employees`, `EmployeeAssignments` |
 | WorkSchedule | `WorkShifts`, `WorkScheduleRules`, `WorkScheduleEntries`, `WorkConflictReviews` |
+| Approval | `ApprovalProcessSettings`, `ApprovalDefinitions`, `ApprovalDefinitionVersions`, `ApprovalLevels`, `ApprovalInstances`, `ApprovalInstanceUnits`, `ApprovalTasks`, `ApprovalTaskCandidates`, `ApprovalActions`, `ApprovalShadowRuns` |
 | Audit | `AuditEntries` |
 | Notification | `Notifications`, `Announcements` |
 
@@ -38,7 +39,8 @@ Timesheet ──> Student ──> Classroom
 Timesheet ──> Organization   (Organization references no module; Timesheet implements its ports ITeachingHistorySource, ITimesheetUserSource)
 Audit ──> Organization   (Audit reads who has a login through IEmployeeAssignmentSource; every other module records changes through IAuditTrail in BuildingBlocks and never references Audit)
 Timesheet ──> WorkSchedule ──> Organization   (WorkSchedule reads staff through IEmployeeAssignmentSource; Timesheet implements ITeachingScheduleSource to flag overlaps with teaching)
-Classroom, Organization, Notification: no module references
+Approval references no module (an owning module references Modules.Approval.Contracts and implements IApprovalProcess + IApprovalBusinessAdapter; Timesheet does so in Gate C)
+Classroom, Organization, Notification, Approval: no module references
 ```
 
 So a module cannot simply call a module that depends on it. Where the data flows "against" the references, the

@@ -13,6 +13,8 @@ namespace Modules.Organization.Infrastructure
             services.AddAuthorizationCatalog<OrganizationAuthorizationCatalog>();
             services.AddValidatorsFromAssembly(typeof(OrganizationModule).Assembly);
             services.AddScoped<IEmployeeReader, EmployeeReader>();
+            services.AddScoped<OrganizationAuditLog>();
+            services.AddScoped<OrgUnitBranch>();
             // What other modules ask of Organization (the port is in Contracts).
             services.AddScoped<Modules.Organization.Contracts.IEmployeeAssignmentSource, EmployeeAssignmentSource>();
             return services;

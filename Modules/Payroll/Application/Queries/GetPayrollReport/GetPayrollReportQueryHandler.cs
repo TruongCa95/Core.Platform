@@ -35,6 +35,7 @@ namespace Modules.Payroll.Application.Queries.GetPayrollReport
                     .ToListAsync(cancellationToken))
                 .ToDictionary(p => p.TeacherId);
             var closing = await _timesheets.GetClosingStatusesAsync(request.Year, request.Month, cancellationToken);
+            var held = await _timesheets.GetApprovalHoldsAsync(request.Year, request.Month, cancellationToken);
             var paymentIds = payments.Values.Select(p => p.Id).ToList();
             var adjustments = (await _unitOfWork.PayrollAdjustments.GetAll()
                     .Where(a => a.IsActive && paymentIds.Contains(a.PaymentId))
@@ -68,7 +69,7 @@ namespace Modules.Payroll.Application.Queries.GetPayrollReport
 
                 return new PayrollReportRowDTO(
                     id, name, email, status?.ToString(), computed!.Sessions, computed.Gross, computed.Tax, computed.Net, computed.TaxLabel,
-                    computed.Lines, null, IsReadyForApproval(status), null);
+                    computed.Lines, null, IsReadyForApproval(status) && !held.Contains(id), null, held.Contains(id));
             })
             .OrderBy(r => r.TeacherName)
             .ToList();

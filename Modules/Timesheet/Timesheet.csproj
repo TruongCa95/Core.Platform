@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\BuildingBlocks\BuildingBlocks.csproj" />
     <ProjectReference Include="..\..\SharedKernel\SharedKernel.csproj" />
+    <ProjectReference Include="..\Approval\Approval.csproj" />
     <ProjectReference Include="..\Classroom\Classroom.csproj" />
     <ProjectReference Include="..\Payroll\Payroll.csproj" />
     <ProjectReference Include="..\Student\Student.csproj" />

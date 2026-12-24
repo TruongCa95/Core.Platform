@@ -51,6 +51,16 @@ internal sealed class PayrollUnitOfWork : IUnitOfWork
     public IRepository<Domain.Entities.WorkSchedule.WorkScheduleEntry> WorkScheduleEntries => Repo<Domain.Entities.WorkSchedule.WorkScheduleEntry>();
     public IRepository<Domain.Entities.Audit.AuditEntry> AuditEntries => Repo<Domain.Entities.Audit.AuditEntry>();
     public IRepository<Domain.Entities.WorkSchedule.WorkConflictReview> WorkConflictReviews => Repo<Domain.Entities.WorkSchedule.WorkConflictReview>();
+    public IRepository<Domain.Entities.Approval.ApprovalProcessSetting> ApprovalProcessSettings => Repo<Domain.Entities.Approval.ApprovalProcessSetting>();
+    public IRepository<Domain.Entities.Approval.ApprovalDefinition> ApprovalDefinitions => Repo<Domain.Entities.Approval.ApprovalDefinition>();
+    public IRepository<Domain.Entities.Approval.ApprovalDefinitionVersion> ApprovalDefinitionVersions => Repo<Domain.Entities.Approval.ApprovalDefinitionVersion>();
+    public IRepository<Domain.Entities.Approval.ApprovalLevel> ApprovalLevels => Repo<Domain.Entities.Approval.ApprovalLevel>();
+    public IRepository<Domain.Entities.Approval.ApprovalInstance> ApprovalInstances => Repo<Domain.Entities.Approval.ApprovalInstance>();
+    public IRepository<Domain.Entities.Approval.ApprovalInstanceUnit> ApprovalInstanceUnits => Repo<Domain.Entities.Approval.ApprovalInstanceUnit>();
+    public IRepository<Domain.Entities.Approval.ApprovalTask> ApprovalTasks => Repo<Domain.Entities.Approval.ApprovalTask>();
+    public IRepository<Domain.Entities.Approval.ApprovalTaskCandidate> ApprovalTaskCandidates => Repo<Domain.Entities.Approval.ApprovalTaskCandidate>();
+    public IRepository<Domain.Entities.Approval.ApprovalAction> ApprovalActions => Repo<Domain.Entities.Approval.ApprovalAction>();
+    public IRepository<Domain.Entities.Approval.ApprovalShadowRun> ApprovalShadowRuns => Repo<Domain.Entities.Approval.ApprovalShadowRun>();
     public IRepository<TimeSheet> TimeSheets => Repo<TimeSheet>();
     public IRepository<ClassRoom> Classrooms => Repo<ClassRoom>();
     public IRepository<ClassRoomTimeSheet> ClassRoomTimeSheets => Repo<ClassRoomTimeSheet>();

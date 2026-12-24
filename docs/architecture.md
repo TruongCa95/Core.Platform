@@ -19,6 +19,7 @@ Modules/
   Payroll/           Khung lương, KPI, thuế, duyệt/chi lương, doanh thu, tính lương
   Organization/      Nhân viên, vị trí công việc, phân công vào đơn vị
   WorkSchedule/      Ca làm, quy tắc lặp hằng tuần và lịch làm việc của nhân viên
+  Approval/          Công cụ phê duyệt nhiều cấp dùng chung (định nghĩa, phiên bản, nhiệm vụ duyệt); module nghiệp vụ gắn vào qua Approval.Contracts
   Audit/             Nhật ký thay đổi của mọi module; IAuditTrail (ở BuildingBlocks) cho module khác ghi
   Notification/      Thông báo chung và hộp thư; INotificationService cho module khác dùng
 Tests/               TimeSheetManagement.Tests (xUnit): kiến trúc, schema, phân quyền, nghiệp vụ
@@ -71,6 +72,7 @@ Quy tắc cốt lõi: **mỗi module chỉ dùng bảng của chính nó; dữ l
 | Payroll | `Salaries`, `KPICriterias`, `KPIScales`, `TeacherClassMonthlyKPIs`, `TaxContractTypes`, `TaxRules`, `TeacherTaxProfiles`, `PayrollPayments`, `RevenueEntries`, `KpiChangeRequests`, `PayrollAdjustments` |
 | Organization | `Positions`, `Employees`, `EmployeeAssignments` |
 | WorkSchedule | `WorkShifts`, `WorkScheduleRules`, `WorkScheduleEntries`, `WorkConflictReviews` |
+| Approval | `ApprovalProcessSettings`, `ApprovalDefinitions`, `ApprovalDefinitionVersions`, `ApprovalLevels`, `ApprovalInstances`, `ApprovalInstanceUnits`, `ApprovalTasks`, `ApprovalTaskCandidates`, `ApprovalActions` |
 | Audit | `AuditEntries` |
 | Notification | `Notifications`, `Announcements` |
 
@@ -83,7 +85,8 @@ Timesheet ──> Student ──> Classroom
 Timesheet ──> Organization   (Organization references no module; Timesheet implements its ports ITeachingHistorySource, ITimesheetUserSource)
 Audit ──> Organization   (Audit đọc IEmployeeAssignmentSource để biết nhân viên nào có tài khoản; mọi module khác ghi nhật ký qua IAuditTrail ở BuildingBlocks, không tham chiếu Audit)
 Timesheet ──> WorkSchedule ──> Organization   (WorkSchedule dùng IEmployeeAssignmentSource của Organization; Timesheet implement ITeachingScheduleSource để báo trùng giờ dạy)
-Classroom, Organization, Notification: không tham chiếu module nào
+Approval ──> (không module nào)   (module nghiệp vụ sở hữu quy trình tham chiếu Modules.Approval.Contracts và cài IApprovalProcess + IApprovalBusinessAdapter; Gate C: Timesheet → Approval.Contracts)
+Classroom, Organization, Notification, Approval: không tham chiếu module nào
 ```
 
 - Một module chỉ được tham chiếu `Modules.<Khác>.Contracts`, **không bao giờ** `Application` của module khác.
@@ -159,3 +162,11 @@ Route công khai giữ tiền tố cũ `api/TimeSheets/...` (vd. `api/TimeSheets
 - **Thông báo cho nhân viên:** nếu bản ghi có `SubjectEmployeeId` và `Notice`, ngay trước khi lưu `AuditNoticeFlush` gửi thông báo trong ứng dụng (không email) cho nhân viên có tài khoản, mỗi người **một** thông báo cho cả request dù có nhiều thay đổi, và không gửi cho chính người làm thay đổi.
 - **Bấm thông báo mở đúng trang:** thông báo lưu `TargetRoute` và `TargetQuery`. Frontend chỉ mở các trang nằm trong danh sách cho phép của nó (`notificationTarget.ts`).
 - **Lịch sử phân quyền** vẫn do auth service lưu; màn `/audit` hiển thị nó ở tab thứ hai.
+
+## Phê duyệt nhiều cấp (Approval Management V1, Gate B)
+
+- Module `Approval`, quyền `APPROVAL.*` (ACCESS, DEFINITION_VIEW/MANAGE/PUBLISH, PROCESS_ENABLE, TASK_ACT, MONITOR_VIEW, TASK_MANAGE; DEFINITION_PUBLISH, PROCESS_ENABLE, TASK_ACT, TASK_MANAGE là rủi ro cao). Thiết kế đầy đủ: `docs/architecture/approval-management-v1/` (tài liệu 10 là chuẩn).
+- Mặc định **tắt**: chưa có `IApprovalProcess` nào đăng ký thì không thể bật; mỗi quy trình có chế độ Off/Shadow/Enforce theo tổ chức hoặc đơn vị. Phiên bản đã phát hành không bao giờ sửa; yêu cầu giữ nguyên phiên bản lúc gửi.
+- Người duyệt: SPECIFIC_USER, SCOPED_ROLE (vai trò tại đơn vị, qua `IUserDirectory.GetByRolesInUnitAsync`; lỗi thư mục là 503, không bao giờ coi là "không có ai") hoặc NEAREST_UNIT_HOLDERS. Không tự gán ADMIN (trừ người dùng cấu hình rõ). Người gửi/đối tượng không tự duyệt; một người không duyệt hai cấp của cùng yêu cầu.
+- Thông báo chỉ trong ứng dụng, chỉ cho đúng người được giao; không có số tiền trong snapshot, thông báo hay nhật ký. Nhật ký qua `IAuditTrail`; bảng `ApprovalActions` chỉ thêm, không sửa/xóa.
+- Migration `AddApproval` (9 bảng); script `database/deploy/20261224052634_AddApproval.sql`, hoàn tác `docs/plans/04-approval-rollback.sql` (chỉ khi các bảng trống).

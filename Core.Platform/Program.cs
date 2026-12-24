@@ -18,6 +18,7 @@ using Modules.Payroll.Infrastructure;
 using Modules.Student.Infrastructure;
 using Modules.Timesheet.Infrastructure;
 using Modules.Organization.Infrastructure;
+using Modules.Approval.Infrastructure;
 using Modules.Audit.Infrastructure;
 using Modules.WorkSchedule.Infrastructure;
 
@@ -162,7 +163,8 @@ builder.Services.AddStudentModule()
                 .AddNotificationModule()
                 .AddOrganizationModule()
                 .AddWorkScheduleModule()
-                .AddAuditModule();
+                .AddAuditModule()
+                .AddApprovalModule();
 
 var connectionString = builder.Configuration.GetConnectionString("CorePlatformConnectionString");
 builder.Services.AddInfrastructure(connectionString);

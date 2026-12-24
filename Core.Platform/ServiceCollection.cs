@@ -5,6 +5,7 @@ using Modules.Payroll.Infrastructure;
 using Modules.Student.Infrastructure;
 using Modules.Timesheet.Infrastructure;
 using Modules.Organization.Infrastructure;
+using Modules.Approval.Infrastructure;
 using Modules.Audit.Infrastructure;
 using Modules.WorkSchedule.Infrastructure;
 
@@ -28,7 +29,8 @@ namespace Core.Platform
                     typeof(NotificationModule).Assembly,
                     typeof(OrganizationModule).Assembly,
                     typeof(WorkScheduleModule).Assembly,
-                    typeof(AuditModule).Assembly
+                    typeof(AuditModule).Assembly,
+                    typeof(ApprovalModule).Assembly
                 );
                 cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
                 cfg.AddOpenBehavior(typeof(UserContextPipelineBehavior<,>));

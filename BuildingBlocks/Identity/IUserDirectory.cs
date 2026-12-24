@@ -46,6 +46,16 @@ namespace BuildingBlocks.Identity
             Guid? orgUnitId, CancellationToken cancellationToken = default) =>
             GetByPermissionAsync(tenantId, permission, includeAdministrators, cancellationToken);
 
+        /// <summary>
+        /// Enabled, unlocked users who hold at least one of the roles tenant-wide, or in <paramref name="orgUnitId"/> or one
+        /// of its ancestor units (the auth service's tree rules; the ADMIN system role is never held in a unit). Used to
+        /// find the holders of a role "in a unit" (approval levels). The default throws, so an implementation that does
+        /// not know the unit can never fall back to every holder of the role in the tenant: callers fail closed (503).
+        /// </summary>
+        Task<IReadOnlyList<DirectoryUser>> GetByRolesInUnitAsync(string tenantId, IReadOnlyCollection<string> roleCodes, Guid orgUnitId,
+            CancellationToken cancellationToken = default) =>
+            throw new UserDirectoryUnavailableException("The user directory cannot list the holders of a role in a unit.");
+
         /// <summary>The tenant's units, inactive ones included (a class may still point to one). The default (for doubles) is none.</summary>
         Task<IReadOnlyList<DirectoryOrgUnit>> GetOrgUnitsAsync(string tenantId, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<DirectoryOrgUnit>>(Array.Empty<DirectoryOrgUnit>());

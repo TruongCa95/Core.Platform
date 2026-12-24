@@ -5,6 +5,7 @@ using BuildingBlocks.Notifications;
 using Domain.Entities.TimeSheet;
 using Domain.Repositories;
 using MediatR;
+using Modules.Timesheet.Application.Messages;
 using Modules.Timesheet.Application.Services;
 using Modules.Timesheet.Application.Validators;
 using Modules.Timesheet.Authorization;
@@ -19,10 +20,13 @@ namespace Modules.Timesheet.Application.Commands.SetTimesheetPeriodLock
         private readonly IUserDirectory _directory;
         private readonly INotificationService _notifications;
         private readonly IPermissionService _permissions;
+        private readonly TimesheetAuditLog _log;
 
         public SetTimesheetPeriodLockCommandHandler(
-            IUnitOfWork unitOfWork, ICurrentUserService currentUser, IUserDirectory directory, INotificationService notifications, IPermissionService permissions)
+            IUnitOfWork unitOfWork, ICurrentUserService currentUser, IUserDirectory directory, INotificationService notifications, IPermissionService permissions,
+            TimesheetAuditLog log)
         {
+            _log = log;
             _unitOfWork = unitOfWork;
             _currentUser = currentUser;
             _directory = directory;
@@ -38,6 +42,8 @@ namespace Modules.Timesheet.Application.Commands.SetTimesheetPeriodLock
             var lockAtUtc = request.LockAt?.UtcDateTime;
 
             var period = await TimesheetClosing.FindPeriodAsync(_unitOfWork, year, month, cancellationToken);
+            var lockBefore = period?.LockAt;
+            await _log.PeriodLockAsync(year, month, lockBefore.AsUtc(), lockAtUtc, cancellationToken);
             if (period == null)
             {
                 period = new TimesheetPeriod { Year = year, Month = month, LockAt = lockAtUtc, CreatedBy = user.Username, UpdatedBy = user.Username };
@@ -58,10 +64,8 @@ namespace Modules.Timesheet.Application.Commands.SetTimesheetPeriodLock
                 var when = VietnamTime.Format(lockAtUtc.Value);
                 await _notifications.NotifyAsync(teachers, new NotificationMessage(
                     "TIMESHEET_LOCKED",
-                    alreadyLocked ? $"Timesheet tháng {month}/{year} đã khóa" : $"Đã có ngày chốt công tháng {month}/{year}: {when}",
-                    alreadyLocked
-                        ? $"Admin đã khóa timesheet tháng {month}/{year}, bạn không thể chỉnh sửa nữa. Hãy xem lại các timesheet đã khai báo và bấm Submitted nếu mọi thứ đã đúng."
-                        : $"Admin đặt ngày chốt công tháng {month}/{year} là {when}. Từ bây giờ hãy rà soát timesheet, chỉnh sửa nếu cần rồi bấm Submitted trước thời điểm này. Sau khi submit (hoặc khi tới hạn) bạn sẽ không chỉnh sửa được nữa.",
+                    alreadyLocked ? string.Format(TimesheetMessages.NoticeLockedTitle, month, year) : string.Format(TimesheetMessages.NoticeLockDateTitle, month, year, when),
+                    alreadyLocked ? string.Format(TimesheetMessages.NoticeLockedBody, month, year) : string.Format(TimesheetMessages.NoticeLockDateBody, month, year, when),
                     year, month), cancellationToken);
             }
 

@@ -316,6 +316,16 @@ namespace TimeSheetManagement.Tests
             public IRepository<Domain.Entities.WorkSchedule.WorkScheduleEntry> WorkScheduleEntries { get; } = new InMemoryRepository<Domain.Entities.WorkSchedule.WorkScheduleEntry>();
             public IRepository<Domain.Entities.Audit.AuditEntry> AuditEntries { get; } = new InMemoryRepository<Domain.Entities.Audit.AuditEntry>();
             public IRepository<Domain.Entities.WorkSchedule.WorkConflictReview> WorkConflictReviews { get; } = new InMemoryRepository<Domain.Entities.WorkSchedule.WorkConflictReview>();
+            public IRepository<Domain.Entities.Approval.ApprovalProcessSetting> ApprovalProcessSettings { get; } = new InMemoryRepository<Domain.Entities.Approval.ApprovalProcessSetting>();
+            public IRepository<Domain.Entities.Approval.ApprovalDefinition> ApprovalDefinitions { get; } = new InMemoryRepository<Domain.Entities.Approval.ApprovalDefinition>();
+            public IRepository<Domain.Entities.Approval.ApprovalDefinitionVersion> ApprovalDefinitionVersions { get; } = new InMemoryRepository<Domain.Entities.Approval.ApprovalDefinitionVersion>();
+            public IRepository<Domain.Entities.Approval.ApprovalLevel> ApprovalLevels { get; } = new InMemoryRepository<Domain.Entities.Approval.ApprovalLevel>();
+            public IRepository<Domain.Entities.Approval.ApprovalInstance> ApprovalInstances { get; } = new InMemoryRepository<Domain.Entities.Approval.ApprovalInstance>();
+            public IRepository<Domain.Entities.Approval.ApprovalInstanceUnit> ApprovalInstanceUnits { get; } = new InMemoryRepository<Domain.Entities.Approval.ApprovalInstanceUnit>();
+            public IRepository<Domain.Entities.Approval.ApprovalTask> ApprovalTasks { get; } = new InMemoryRepository<Domain.Entities.Approval.ApprovalTask>();
+            public IRepository<Domain.Entities.Approval.ApprovalTaskCandidate> ApprovalTaskCandidates { get; } = new InMemoryRepository<Domain.Entities.Approval.ApprovalTaskCandidate>();
+            public IRepository<Domain.Entities.Approval.ApprovalAction> ApprovalActions { get; } = new InMemoryRepository<Domain.Entities.Approval.ApprovalAction>();
+            public IRepository<Domain.Entities.Approval.ApprovalShadowRun> ApprovalShadowRuns { get; } = new InMemoryRepository<Domain.Entities.Approval.ApprovalShadowRun>();
 
             public Task<int> CompleteAsync()
             {

@@ -44,6 +44,9 @@ public sealed class TimesheetAuthorizationCatalog : ModuleCatalog
     [Permission("Submit one's own month for review.")]
     public const string Submit = ModuleCode + Separator + "SUBMIT";
 
+    [Permission("Submit a teacher's month on their behalf, when the published approval flow allows it.", IsUnitScopable = true)]
+    public const string SubmitOnBehalf = ModuleCode + Separator + "SUBMIT_ON_BEHALF";
+
     [Permission("Finalize a teacher's month.", IsHighRisk = true)]
     public const string Finalize = ModuleCode + Separator + "FINALIZE";
 

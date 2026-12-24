@@ -6,6 +6,7 @@ using Domain.Repositories;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Modules.Classroom.Contracts;
+using Modules.Payroll.Application.Messages;
 using Modules.Payroll.Application.Services;
 using Modules.Payroll.Authorization;
 using Modules.Payroll.Contracts;
@@ -21,12 +22,14 @@ namespace Modules.Payroll.Application.Commands.RequestKpiChange
         private readonly ICurrentUserService _currentUser;
         private readonly IUserDirectory _directory;
         private readonly INotificationService _notifications;
+        private readonly PayrollAuditLog _log;
 
         public RequestKpiChangeCommandHandler(
             IUnitOfWork unitOfWork, IClassroomQueries classrooms, IPayrollTimesheetSource timesheets,
             ICurrentUserService currentUser, IUserDirectory directory, INotificationService notifications,
-            IClassUnitScope unitScope)
+            IClassUnitScope unitScope, PayrollAuditLog log)
         {
+            _log = log;
             _unitScope = unitScope;
             _unitOfWork = unitOfWork;
             _classrooms = classrooms;
@@ -47,7 +50,7 @@ namespace Modules.Payroll.Application.Commands.RequestKpiChange
             var note = request.Note?.Trim() ?? string.Empty;
             if (current != null && current.KPI == request.KPI && current.Note == note)
             {
-                throw new ArgumentException("KPI và lý do đạt KPI không thay đổi so với hiện tại.");
+                throw new ArgumentException(PayrollMessages.KpiNoChange);
             }
 
             var user = await _currentUser.GetAsync(cancellationToken);
@@ -90,13 +93,15 @@ namespace Modules.Payroll.Application.Commands.RequestKpiChange
             // The approvers are told; the requester is not asked to approve their own change.
             var approvers = (await _directory.GetByPermissionAsync(user.TenantId, PayrollAuthorizationCatalog.KpiApprove, includeAdministrators: true, classroom.OrgUnitId, cancellationToken))
                 .Where(a => a.Id != user.UserId);
-            var from = current?.KPI is KiEnums k ? KpiLabels.Of(k) : $"{KpiLabels.Of(KiEnums.B)} (mặc định)";
+            var from = current?.KPI is KiEnums k ? KpiLabels.Of(k) : string.Format(PayrollMessages.KpiDefaultSuffix, KpiLabels.Of(KiEnums.B));
             await _notifications.NotifyAsync(approvers, new NotificationMessage(
                 "KPI_CHANGE_REQUESTED",
-                $"Yêu cầu duyệt KPI lớp {classroom.ClassCode} tháng {request.Month}/{request.Year}",
-                $"{user.Username} đề nghị đổi KPI lớp {classroom.ClassCode} tháng {request.Month}/{request.Year} từ {from} sang {KpiLabels.Of(request.KPI)}. Lý do: {change.Reason}. Vui lòng duyệt trong màn hình KPI tháng theo lớp.",
+                string.Format(PayrollMessages.NoticeKpiRequestedTitle, classroom.ClassCode, request.Month, request.Year),
+                string.Format(PayrollMessages.NoticeKpiRequestedBody, user.Username, classroom.ClassCode, request.Month, request.Year, from, KpiLabels.Of(request.KPI), change.Reason),
                 request.Year, request.Month), cancellationToken);
 
+            await _log.KpiAsync(PayrollAuditActions.KpiRequested, classroom.ClassCode, request.Year, request.Month, classroom.OrgUnitId,
+                current?.KPI, request.KPI, change.Reason, cancellationToken);
             await _unitOfWork.CompleteAsync();
             return change.Id;
         }

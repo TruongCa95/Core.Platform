@@ -2,6 +2,7 @@ using BuildingBlocks.Persistence;
 using Domain.Entities.Organization;
 using Domain.Entities.Payroll;
 using Domain.Entities.TimeSheet;
+using Domain.Entities.Approval;
 using Domain.Entities.Audit;
 using Domain.Entities.WorkSchedule;
 using Domain.Repositories;
@@ -42,6 +43,16 @@ namespace Infrastructure.Repositories
         private IRepository<WorkScheduleEntry>? _workScheduleEntryRepository;
         private IRepository<AuditEntry>? _auditEntryRepository;
         private IRepository<WorkConflictReview>? _workConflictReviewRepository;
+        private IRepository<ApprovalProcessSetting>? _approvalProcessSettings;
+        private IRepository<ApprovalDefinition>? _approvalDefinitions;
+        private IRepository<ApprovalDefinitionVersion>? _approvalDefinitionVersions;
+        private IRepository<ApprovalLevel>? _approvalLevels;
+        private IRepository<ApprovalInstance>? _approvalInstances;
+        private IRepository<ApprovalInstanceUnit>? _approvalInstanceUnits;
+        private IRepository<ApprovalTask>? _approvalTasks;
+        private IRepository<ApprovalTaskCandidate>? _approvalTaskCandidates;
+        private IRepository<ApprovalAction>? _approvalActions;
+        private IRepository<ApprovalShadowRun>? _approvalShadowRuns;
         private readonly IReadOnlyList<ICommitCheck> _commitChecks;
         private readonly List<Func<Task>> _afterCommit = new();
 
@@ -192,6 +203,26 @@ namespace Infrastructure.Repositories
         public IRepository<AuditEntry> AuditEntries => _auditEntryRepository ??= new Repository<AuditEntry>(_context);
 
         public IRepository<WorkConflictReview> WorkConflictReviews => _workConflictReviewRepository ??= new Repository<WorkConflictReview>(_context);
+
+        public IRepository<ApprovalProcessSetting> ApprovalProcessSettings => _approvalProcessSettings ??= new Repository<ApprovalProcessSetting>(_context);
+
+        public IRepository<ApprovalDefinition> ApprovalDefinitions => _approvalDefinitions ??= new Repository<ApprovalDefinition>(_context);
+
+        public IRepository<ApprovalDefinitionVersion> ApprovalDefinitionVersions => _approvalDefinitionVersions ??= new Repository<ApprovalDefinitionVersion>(_context);
+
+        public IRepository<ApprovalLevel> ApprovalLevels => _approvalLevels ??= new Repository<ApprovalLevel>(_context);
+
+        public IRepository<ApprovalInstance> ApprovalInstances => _approvalInstances ??= new Repository<ApprovalInstance>(_context);
+
+        public IRepository<ApprovalInstanceUnit> ApprovalInstanceUnits => _approvalInstanceUnits ??= new Repository<ApprovalInstanceUnit>(_context);
+
+        public IRepository<ApprovalTask> ApprovalTasks => _approvalTasks ??= new Repository<ApprovalTask>(_context);
+
+        public IRepository<ApprovalTaskCandidate> ApprovalTaskCandidates => _approvalTaskCandidates ??= new Repository<ApprovalTaskCandidate>(_context);
+
+        public IRepository<ApprovalAction> ApprovalActions => _approvalActions ??= new Repository<ApprovalAction>(_context);
+
+        public IRepository<ApprovalShadowRun> ApprovalShadowRuns => _approvalShadowRuns ??= new Repository<ApprovalShadowRun>(_context);
 
         public IRepository<Announcement> Announcements => _announcementRepository ??= new Repository<Announcement>(_context);
 

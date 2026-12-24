@@ -2,6 +2,7 @@ using BuildingBlocks.Models;
 using Domain.Entities.Organization;
 using Domain.Entities.Payroll;
 using Domain.Entities.TimeSheet;
+using Domain.Entities.Approval;
 using Domain.Entities.Audit;
 using Domain.Entities.WorkSchedule;
 using Domain.Enums;
@@ -89,6 +90,26 @@ namespace Infrastructure.Database
         public DbSet<AuditEntry> AuditEntries { get; set; }
 
         public DbSet<WorkConflictReview> WorkConflictReviews { get; set; }
+
+        public DbSet<ApprovalProcessSetting> ApprovalProcessSettings { get; set; }
+
+        public DbSet<ApprovalDefinition> ApprovalDefinitions { get; set; }
+
+        public DbSet<ApprovalDefinitionVersion> ApprovalDefinitionVersions { get; set; }
+
+        public DbSet<ApprovalLevel> ApprovalLevels { get; set; }
+
+        public DbSet<ApprovalInstance> ApprovalInstances { get; set; }
+
+        public DbSet<ApprovalInstanceUnit> ApprovalInstanceUnits { get; set; }
+
+        public DbSet<ApprovalTask> ApprovalTasks { get; set; }
+
+        public DbSet<ApprovalTaskCandidate> ApprovalTaskCandidates { get; set; }
+
+        public DbSet<ApprovalAction> ApprovalActions { get; set; }
+
+        public DbSet<ApprovalShadowRun> ApprovalShadowRuns { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -291,6 +312,103 @@ namespace Infrastructure.Database
                 entity.Property(e => e.ReviewedBy).HasMaxLength(64);
                 entity.Property(e => e.Note).HasMaxLength(500);
                 entity.HasIndex(e => new { e.TenantId, e.WorkSourceKey, e.TeachingScheduleId }).IsUnique();
+            });
+
+            // Approval management (module Approval): definitions, versions, levels, requests and their history. Users and
+            // units belong to the Auth service (no foreign keys to them). Tables of one request point to it with
+            // restricting foreign keys; ApprovalDefinitions.PublishedVersionId has none (it would be circular).
+            modelBuilder.Entity<ApprovalProcessSetting>(entity =>
+            {
+                entity.Property(e => e.ProcessType).HasMaxLength(60);
+                entity.Property(e => e.ScopeKey).HasMaxLength(40);
+                entity.Property(e => e.Version).IsConcurrencyToken();
+                entity.HasIndex(e => new { e.TenantId, e.ProcessType, e.ScopeKey }).IsUnique();
+            });
+            modelBuilder.Entity<ApprovalDefinition>(entity =>
+            {
+                entity.Property(e => e.ProcessType).HasMaxLength(60);
+                entity.Property(e => e.ScopeKey).HasMaxLength(40);
+                entity.Property(e => e.Name).HasMaxLength(150);
+                entity.Property(e => e.Version).IsConcurrencyToken();
+                entity.HasIndex(e => new { e.TenantId, e.ProcessType, e.ScopeKey }).IsUnique();
+            });
+            modelBuilder.Entity<ApprovalDefinitionVersion>(entity =>
+            {
+                entity.Property(e => e.OnBehalfReasonCodes).HasMaxLength(100);
+                entity.Property(e => e.Version).IsConcurrencyToken();
+                entity.HasIndex(e => new { e.DefinitionId, e.VersionNo }).IsUnique();
+                entity.HasIndex(e => new { e.TenantId, e.Status });
+                entity.HasOne<ApprovalDefinition>().WithMany().HasForeignKey(e => e.DefinitionId).OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<ApprovalLevel>(entity =>
+            {
+                entity.Property(e => e.Label).HasMaxLength(100);
+                entity.Property(e => e.UserIds).HasMaxLength(400);
+                entity.Property(e => e.RoleCodes).HasMaxLength(300);
+                entity.Property(e => e.ResolverCode).HasMaxLength(60);
+                entity.HasIndex(e => new { e.DefinitionVersionId, e.Order }).IsUnique();
+                entity.HasIndex(e => new { e.DefinitionVersionId, e.StepKey }).IsUnique();
+                entity.HasOne<ApprovalDefinitionVersion>().WithMany().HasForeignKey(e => e.DefinitionVersionId).OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<ApprovalInstance>(entity =>
+            {
+                entity.Property(e => e.ProcessType).HasMaxLength(60);
+                entity.Property(e => e.BusinessKey).HasMaxLength(120);
+                entity.Property(e => e.ActiveKey).HasMaxLength(200);
+                entity.Property(e => e.OnBehalfReasonCode).HasMaxLength(30);
+                entity.Property(e => e.OnBehalfNote).HasMaxLength(500);
+                entity.Property(e => e.SnapshotJson).HasMaxLength(2000);
+                entity.Property(e => e.SnapshotRevision).HasMaxLength(64);
+                entity.Property(e => e.Version).IsConcurrencyToken();
+                // One active request per business record (NULL, an ended attempt, may repeat).
+                entity.HasIndex(e => new { e.TenantId, e.ActiveKey }).IsUnique();
+                entity.HasIndex(e => new { e.TenantId, e.ProcessType, e.BusinessKey, e.AttemptNo }).IsUnique();
+                entity.HasIndex(e => new { e.TenantId, e.Status });
+                entity.HasIndex(e => new { e.TenantId, e.Year, e.Month });
+                entity.HasOne<ApprovalDefinitionVersion>().WithMany().HasForeignKey(e => e.DefinitionVersionId).OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<ApprovalInstanceUnit>(entity =>
+            {
+                entity.Property(e => e.Reason).HasMaxLength(500);
+                entity.HasIndex(e => new { e.InstanceId, e.OrgUnitId }).IsUnique();
+                entity.HasIndex(e => new { e.TenantId, e.OrgUnitId });
+                entity.HasOne<ApprovalInstance>().WithMany().HasForeignKey(e => e.InstanceId).OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<ApprovalTask>(entity =>
+            {
+                entity.Property(e => e.LevelLabel).HasMaxLength(100);
+                entity.Property(e => e.ResolutionSnapshot).HasMaxLength(2000);
+                entity.Property(e => e.NeedsAssignmentReason).HasMaxLength(40);
+                entity.Property(e => e.Version).IsConcurrencyToken();
+                entity.HasIndex(e => new { e.InstanceId, e.LevelOrder }).IsUnique();
+                entity.HasOne<ApprovalInstance>().WithMany().HasForeignKey(e => e.InstanceId).OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<ApprovalTaskCandidate>(entity =>
+            {
+                entity.Property(e => e.AddReason).HasMaxLength(500);
+                entity.Property(e => e.RemovedReason).HasMaxLength(500);
+                entity.HasIndex(e => new { e.TenantId, e.UserId, e.IsCurrent });
+                entity.HasIndex(e => new { e.TaskId, e.UserId, e.AddedAt }).IsUnique();
+                entity.HasOne<ApprovalTask>().WithMany().HasForeignKey(e => e.TaskId).OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<ApprovalAction>(entity =>
+            {
+                entity.Property(e => e.Reason).HasMaxLength(500);
+                entity.Property(e => e.IdempotencyKey).HasMaxLength(80);
+                entity.HasIndex(e => new { e.TenantId, e.IdempotencyKey }).IsUnique();
+                entity.HasIndex(e => new { e.InstanceId, e.OccurredAt });
+                entity.HasOne<ApprovalInstance>().WithMany().HasForeignKey(e => e.InstanceId).OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // Evidence of Shadow mode (what the flow would have done); no foreign key, it has no business effect.
+            modelBuilder.Entity<ApprovalShadowRun>(entity =>
+            {
+                entity.Property(e => e.ProcessType).HasMaxLength(60);
+                entity.Property(e => e.BusinessKey).HasMaxLength(120);
+                entity.Property(e => e.UnitIds).HasMaxLength(400);
+                entity.Property(e => e.Outcome).HasMaxLength(40);
+                entity.Property(e => e.ResolutionJson).HasMaxLength(4000);
+                entity.HasIndex(e => new { e.TenantId, e.ProcessType, e.Year, e.Month });
             });
 
             // Every tenant-owned row: the TenantId column and the filter that limits queries to the signed-in tenant.

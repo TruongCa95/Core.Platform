@@ -7,6 +7,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Modules.Payroll.Authorization;
 using Modules.Payroll.Contracts;
+using Modules.Payroll.Application.Messages;
 using Modules.Payroll.Application.Services;
 using static Modules.Payroll.Application.Services.PayrollPayments;
 
@@ -21,11 +22,13 @@ namespace Modules.Payroll.Application.Commands.ApprovePayroll
         private readonly INotificationService _notifications;
         private readonly IPayrollTimesheetSource _timesheets;
         private readonly ITaxService _tax;
+        private readonly PayrollAuditLog _log;
 
         public ApprovePayrollCommandHandler(
             IUnitOfWork unitOfWork, IMonthlyPayrollCalculator calculator, ICurrentUserService currentUser, IUserDirectory directory,
-            INotificationService notifications, IPayrollTimesheetSource timesheets, ITaxService tax)
+            INotificationService notifications, IPayrollTimesheetSource timesheets, ITaxService tax, PayrollAuditLog log)
         {
+            _log = log;
             _tax = tax;
             _timesheets = timesheets;
             _unitOfWork = unitOfWork;
@@ -46,6 +49,7 @@ namespace Modules.Payroll.Application.Commands.ApprovePayroll
                 .Select(p => p.TeacherId)
                 .ToListAsync(cancellationToken);
             var closing = await _timesheets.GetClosingStatusesAsync(request.Year, request.Month, cancellationToken);
+            var held = await _timesheets.GetApprovalHoldsAsync(request.Year, request.Month, cancellationToken);
             var ready = closing.Where(c => IsReadyForApproval(c.Value)).Select(c => c.Key).ToHashSet();
 
             // The tax plans are needed only to tax again a gross moved by a bonus or penalty.
@@ -54,13 +58,15 @@ namespace Modules.Payroll.Application.Commands.ApprovePayroll
                 adjustmentsOf.Keys.Select(t => ((Guid?)t, request.Year, request.Month)), cancellationToken);
 
             var skipped = new List<PayrollSkippedDTO>();
+            var approvedNow = new List<(PayrollPayment Payment, List<PayrollAdjustmentInput> Adjustments)>();
             var done = 0;
             var now = DateTime.UtcNow;
             foreach (var id in ids)
             {
-                if (approved.Contains(id)) { skipped.Add(new(id, "Đã được duyệt trước đó.")); continue; }
-                if (!ready.Contains(id)) { skipped.Add(new(id, "Giáo viên chưa submit bảng công tháng này.")); continue; }
-                if (!live.TryGetValue(id, out var pay)) { skipped.Add(new(id, "Không có buổi dạy nào trong tháng.")); continue; }
+                if (approved.Contains(id)) { skipped.Add(new(id, PayrollMessages.AlreadyApproved)); continue; }
+                if (held.Contains(id)) { skipped.Add(new(id, PayrollMessages.ApprovalInProgress)); continue; }
+                if (!ready.Contains(id)) { skipped.Add(new(id, PayrollMessages.TimesheetNotSubmitted)); continue; }
+                if (!live.TryGetValue(id, out var pay)) { skipped.Add(new(id, PayrollMessages.NoSessionsInMonth)); continue; }
 
                 var adjustments = adjustmentsOf.GetValueOrDefault(id) ?? new List<PayrollAdjustmentInput>();
                 var plan = plans.TryGetValue((id, request.Year, request.Month), out var found) ? found : TaxPlan.Fallback;
@@ -81,17 +87,25 @@ namespace Modules.Payroll.Application.Commands.ApprovePayroll
                 {
                     await _unitOfWork.PayrollAdjustments.AddAsync(PayrollAdjustments.ToRow(a, payment, PayrollAdjustmentStage.Approval, user.Username, now));
                 }
+                approvedNow.Add((payment, adjustments));
                 done++;
             }
 
             if (done > 0)
             {
+                // One audit line per teacher approved, worded with their name.
+                var names = (await _directory.GetByIdsAsync(user.TenantId, approvedNow.Select(a => a.Payment.TeacherId).ToList(), cancellationToken))
+                    .ToDictionary(u => u.Id, u => u.DisplayName);
+                foreach (var (approvedPayment, given) in approvedNow)
+                    await _log.PaymentAsync(PayrollAuditActions.PaymentApproved, approvedPayment, names.GetValueOrDefault(approvedPayment.TeacherId), null,
+                        given.Select(a => PayrollAdjustments.Describe(a.Kind, a.Target, a.Amount, a.Reason)), request.Note, cancellationToken);
+
                 // Accounting is told there is pay waiting to be paid out.
                 var payers = await _directory.GetByPermissionAsync(user.TenantId, PayrollAuthorizationCatalog.PaymentMarkPaid, includeAdministrators: true, cancellationToken);
                 await _notifications.NotifyAsync(payers, new NotificationMessage(
                     "PAYROLL_APPROVED",
-                    $"Đã duyệt lương tháng {request.Month}/{request.Year} cho {done} giáo viên",
-                    $"{user.Username} đã duyệt thanh toán lương tháng {request.Month}/{request.Year} cho {done} giáo viên. Vui lòng thanh toán và đánh dấu \"Đã thanh toán\" trong Báo cáo lương.",
+                    string.Format(PayrollMessages.NoticeApprovedTitle, request.Month, request.Year, done),
+                    string.Format(PayrollMessages.NoticeApprovedBody, user.Username, request.Month, request.Year, done),
                     request.Year, request.Month), cancellationToken);
             }
 

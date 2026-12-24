@@ -110,6 +110,8 @@ Thứ tự (mỗi bước build và test được):
 - `ModuleBoundaryTests` và `CatalogArchitectureTests` cập nhật cho module Audit.
 - Frontend: kiểm tra danh sách đường dẫn cho phép; model lọc; `tsc`, lint, vitest.
 
+**Tiến độ nối module (sau Gate I):** Organization đã nối xong (vị trí, nhân viên, phân công, nhập giáo viên; đổi phân công thông báo cho nhân viên, đích `/employees`; test trong `SaveAssignmentTests`). Timesheet (chốt công: gửi, chốt, mở lại, ngày chốt) và Payroll (duyệt, thanh toán, hủy duyệt, hủy thanh toán, đổi KPI) đã nối xong, không thêm thông báo vì các handler này đã tự thông báo. Còn lại: buổi dạy và lịch dạy, mức lương, tiêu chí và thang KPI, thuế, doanh thu.
+
 ## 10. Migration, triển khai và rollback
 
 - Migration `AddAudit`: tạo `AuditEntries` và thêm hai cột vào `Notifications`. Chỉ thêm, không đụng dữ liệu hiện có.

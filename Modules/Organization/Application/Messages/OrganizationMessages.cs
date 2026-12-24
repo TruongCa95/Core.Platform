@@ -28,9 +28,38 @@ namespace Modules.Organization.Application.Messages
         public const string AssignmentStartRequired = "Chưa chọn ngày bắt đầu.";
         public const string AssignmentEndBeforeStart = "Ngày kết thúc phải từ ngày bắt đầu trở đi.";
         public const string AssignmentOverlaps = "Nhân viên đã có phân công cùng vị trí ở đơn vị này trong khoảng thời gian chồng lên.";
+        public const string AssignmentOverlapsBranch =
+            "Nhân viên đã có phân công cùng vị trí ở đơn vị cha hoặc đơn vị con của đơn vị này trong khoảng thời gian chồng lên.";
         public const string AssignmentStartedCannotDelete =
             "Phân công đã bắt đầu thì không xóa được; hãy đặt ngày kết thúc để giữ lịch sử.";
 
         public const string ImportPositionRequired = "Hãy chọn vị trí sẽ gán cho các giáo viên được nhập.";
+
+        // Audit trail: one sentence per kind of change
+        public const string AuditPositionCreated = "Tạo vị trí công việc {0} ({1}).";
+        public const string AuditPositionUpdated = "Sửa vị trí công việc {0} ({1}).";
+        public const string AuditPositionState = "Mã {0}; tên {1}; {2}; thứ tự {3}; {4}";
+        public const string AuditTeachingYes = "tính là giảng dạy";
+        public const string AuditTeachingNo = "không tính là giảng dạy";
+        public const string AuditActiveYes = "đang dùng";
+        public const string AuditActiveNo = "ngừng dùng";
+
+        public const string AuditEmployeeCreated = "Thêm nhân viên {0} - {1}.";
+        public const string AuditEmployeeUpdated = "Sửa thông tin nhân viên {0} - {1}.";
+        public const string AuditEmployeeState = "Mã {0}; họ tên {1}; trạng thái {2}; {3}";
+        public const string AuditLoginLinked = "có tài khoản";
+        public const string AuditLoginNone = "không có tài khoản";
+
+        public const string AuditAssignmentCreated = "Phân công {0} giữ vị trí {1} từ {2:dd/MM/yyyy}.";
+        public const string AuditAssignmentUpdated = "Sửa phân công của {0} (vị trí {1}).";
+        public const string AuditAssignmentEnded = "Kết thúc phân công của {0} (vị trí {1}) vào {2:dd/MM/yyyy}.";
+        public const string AuditAssignmentDeleted = "Xóa phân công của {0} (vị trí {1}).";
+        public const string AuditAssignmentState = "Vị trí {0}; từ {1:dd/MM/yyyy}; đến {2}";
+        public const string AuditAssignmentOpenEnded = "chưa kết thúc";
+        public const string AuditAssignmentDateFormat = "dd/MM/yyyy";
+        public const string AuditImported = "Nhập {0} giáo viên từ lịch sử dạy ({1} phân công).";
+
+        public const string NoticeType = "ASSIGNMENT_CHANGED";
+        public const string NoticeTitle = "Phân công của bạn có thay đổi";
     }
 }

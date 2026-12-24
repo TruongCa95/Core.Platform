@@ -6,6 +6,7 @@ using Domain.Repositories;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Modules.Payroll.Contracts;
+using Modules.Payroll.Application.Messages;
 using Modules.Payroll.Application.Services;
 using static Modules.Payroll.Application.Services.PayrollPayments;
 
@@ -18,10 +19,13 @@ namespace Modules.Payroll.Application.Commands.MarkPayrollPaid
         private readonly IUserDirectory _directory;
         private readonly INotificationService _notifications;
         private readonly ITaxService _tax;
+        private readonly PayrollAuditLog _log;
 
         public MarkPayrollPaidCommandHandler(
-            IUnitOfWork unitOfWork, ICurrentUserService currentUser, IUserDirectory directory, INotificationService notifications, ITaxService tax)
+            IUnitOfWork unitOfWork, ICurrentUserService currentUser, IUserDirectory directory, INotificationService notifications, ITaxService tax,
+            PayrollAuditLog log)
         {
+            _log = log;
             _tax = tax;
             _unitOfWork = unitOfWork;
             _currentUser = currentUser;
@@ -52,12 +56,13 @@ namespace Modules.Payroll.Application.Commands.MarkPayrollPaid
 
             var skipped = new List<PayrollSkippedDTO>();
             var paid = new List<(Guid TeacherId, decimal Net, List<string> Lines)>();
+            var paidBefore = new Dictionary<Guid, string>();
             var now = DateTime.UtcNow;
             foreach (var id in ids)
             {
                 var payment = payments.FirstOrDefault(p => p.TeacherId == id);
-                if (payment == null) { skipped.Add(new(id, "Chưa được duyệt thanh toán.")); continue; }
-                if (payment.Status == PayrollPaymentStatus.Paid) { skipped.Add(new(id, "Đã được đánh dấu thanh toán trước đó.")); continue; }
+                if (payment == null) { skipped.Add(new(id, PayrollMessages.NotApprovedYet)); continue; }
+                if (payment.Status == PayrollPaymentStatus.Paid) { skipped.Add(new(id, PayrollMessages.AlreadyMarkedPaid)); continue; }
 
                 var adjustments = adjustmentsOf.GetValueOrDefault(id) ?? new List<PayrollAdjustmentInput>();
                 var plan = plans.TryGetValue((id, request.Year, request.Month), out var found) ? found : TaxPlan.Fallback;
@@ -66,6 +71,7 @@ namespace Modules.Payroll.Application.Commands.MarkPayrollPaid
                 var (paidGross, paidTax, paidNet) = PayrollAdjustments.Apply(payment.Gross, payment.Tax, carriedNet, plan, PayrollAdjustments.Of(adjustments));
                 if (paidNet < 0) { skipped.Add(new(id, PayrollAdjustments.NegativeNetMessage)); continue; }
 
+                var before = PayrollAuditLog.Describe(payment);
                 payment.PaidGross = paidGross;
                 payment.PaidTax = paidTax;
                 payment.PaidNet = paidNet;
@@ -84,19 +90,27 @@ namespace Modules.Payroll.Application.Commands.MarkPayrollPaid
                     .Concat(adjustments.Select(a => PayrollAdjustments.Describe(a.Kind, a.Target, a.Amount, a.Reason)))
                     .ToList();
                 paid.Add((id, paidNet, lines));
+                paidBefore[payment.Id] = before;
             }
 
             if (paid.Count > 0)
             {
                 var people = (await _directory.GetByIdsAsync(user.TenantId, paid.Select(p => p.TeacherId).ToList(), cancellationToken)).ToDictionary(u => u.Id);
+                foreach (var (teacherId, _, lines) in paid)
+                {
+                    var row = payments.First(p => p.TeacherId == teacherId);
+                    await _log.PaymentAsync(PayrollAuditActions.PaymentPaid, row, people.GetValueOrDefault(teacherId)?.DisplayName, paidBefore[row.Id],
+                        lines, request.Note, cancellationToken);
+                }
                 foreach (var (teacherId, net, lines) in paid)
                 {
                     if (!people.TryGetValue(teacherId, out var teacher)) continue;
                     await _notifications.NotifyAsync(new[] { teacher }, new NotificationMessage(
                         "PAYROLL_PAID",
-                        $"Lương tháng {request.Month}/{request.Year} đã được thanh toán",
-                        $"Lương tháng {request.Month}/{request.Year} của bạn đã được thanh toán ngày {paidOn:dd/MM/yyyy}: thực nhận {MoneyFormat.Vnd(net)}."
-                            + (lines.Count == 0 ? string.Empty : " Các khoản điều chỉnh: " + string.Join("; ", lines) + "."),
+                        string.Format(PayrollMessages.NoticePaidTitle, request.Month, request.Year),
+                        string.Format(PayrollMessages.NoticePaidBody, request.Month, request.Year, paidOn, MoneyFormat.Vnd(net))
+                            + (lines.Count == 0 ? string.Empty
+                                : string.Format(PayrollMessages.NoticePaidAdjustments, string.Join(PayrollMessages.AdjustmentsSeparator, lines))),
                         request.Year, request.Month, teacherId), cancellationToken);
                 }
             }

@@ -102,6 +102,13 @@ namespace Infrastructure.Identity
             return GetUsersAsync($"{Tenant(tenantId)}/users?roles={Uri.EscapeDataString(string.Join(",", roleCodes.Distinct()))}", cancellationToken);
         }
 
+        public Task<IReadOnlyList<DirectoryUser>> GetByRolesInUnitAsync(string tenantId, IReadOnlyCollection<string> roleCodes, Guid orgUnitId,
+            CancellationToken cancellationToken = default)
+        {
+            if (roleCodes.Count == 0) return Task.FromResult<IReadOnlyList<DirectoryUser>>(Array.Empty<DirectoryUser>());
+            return GetUsersAsync($"{Tenant(tenantId)}/users?roles={Uri.EscapeDataString(string.Join(",", roleCodes.Distinct()))}&orgUnitId={orgUnitId:D}", cancellationToken);
+        }
+
         private async Task<IReadOnlyList<DirectoryUser>> GetUsersAsync(string path, CancellationToken cancellationToken)
         {
             using var response = await SendAsync(() => new HttpRequestMessage(HttpMethod.Get, path), cancellationToken);

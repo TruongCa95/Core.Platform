@@ -18,6 +18,215 @@ announcements | TenantId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
 announcements | Title | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 announcements | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
 announcements | UpdatedDate | datetime(6) | NO | <null> |  | 
+approvalactions | ActorUserId | char(36) | YES | <null> |  | ascii_general_ci
+approvalactions | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalactions | CreatedDate | datetime(6) | NO | <null> |  | 
+approvalactions | DefinitionVersionId | char(36) | NO | <null> |  | ascii_general_ci
+approvalactions | FK_ApprovalActions_ApprovalInstances_InstanceId | InstanceId | approvalinstances | Id | RESTRICT
+approvalactions | FromStatus | int | YES | <null> |  | 
+approvalactions | IX_ApprovalActions_InstanceId_OccurredAt | 1 | InstanceId,OccurredAt
+approvalactions | IX_ApprovalActions_TenantId_IdempotencyKey | 0 | TenantId,IdempotencyKey
+approvalactions | Id | char(36) | NO | <null> |  | ascii_general_ci
+approvalactions | IdempotencyKey | varchar(80) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalactions | InstanceId | char(36) | NO | <null> |  | ascii_general_ci
+approvalactions | IsActive | tinyint(1) | NO | <null> |  | 
+approvalactions | Kind | int | NO | <null> |  | 
+approvalactions | OccurredAt | datetime(6) | NO | <null> |  | 
+approvalactions | PRIMARY | 0 | Id
+approvalactions | Reason | varchar(500) | YES | <null> |  | utf8mb4_0900_ai_ci
+approvalactions | TaskId | char(36) | YES | <null> |  | ascii_general_ci
+approvalactions | TenantId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalactions | ToStatus | int | YES | <null> |  | 
+approvalactions | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalactions | UpdatedDate | datetime(6) | NO | <null> |  | 
+approvaldefinitions | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+approvaldefinitions | CreatedDate | datetime(6) | NO | <null> |  | 
+approvaldefinitions | IX_ApprovalDefinitions_TenantId_ProcessType_ScopeKey | 0 | TenantId,ProcessType,ScopeKey
+approvaldefinitions | Id | char(36) | NO | <null> |  | ascii_general_ci
+approvaldefinitions | IsActive | tinyint(1) | NO | <null> |  | 
+approvaldefinitions | Name | varchar(150) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvaldefinitions | OrgUnitId | char(36) | YES | <null> |  | ascii_general_ci
+approvaldefinitions | PRIMARY | 0 | Id
+approvaldefinitions | ProcessType | varchar(60) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvaldefinitions | PublishedVersionId | char(36) | YES | <null> |  | ascii_general_ci
+approvaldefinitions | ScopeKey | varchar(40) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvaldefinitions | TenantId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvaldefinitions | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+approvaldefinitions | UpdatedDate | datetime(6) | NO | <null> |  | 
+approvaldefinitions | Version | int | NO | <null> |  | 
+approvaldefinitionversions | AllowOnBehalf | tinyint(1) | NO | <null> |  | 
+approvaldefinitionversions | AllowSelfSubmit | tinyint(1) | NO | <null> |  | 
+approvaldefinitionversions | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+approvaldefinitionversions | CreatedDate | datetime(6) | NO | <null> |  | 
+approvaldefinitionversions | DefinitionId | char(36) | NO | <null> |  | ascii_general_ci
+approvaldefinitionversions | FK_ApprovalDefinitionVersions_ApprovalDefinitions_DefinitionId | DefinitionId | approvaldefinitions | Id | RESTRICT
+approvaldefinitionversions | IX_ApprovalDefinitionVersions_DefinitionId_VersionNo | 0 | DefinitionId,VersionNo
+approvaldefinitionversions | IX_ApprovalDefinitionVersions_TenantId_Status | 1 | TenantId,Status
+approvaldefinitionversions | Id | char(36) | NO | <null> |  | ascii_general_ci
+approvaldefinitionversions | IsActive | tinyint(1) | NO | <null> |  | 
+approvaldefinitionversions | OnBehalfReasonCodes | varchar(100) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvaldefinitionversions | OnBehalfRequiresNote | tinyint(1) | NO | <null> |  | 
+approvaldefinitionversions | PRIMARY | 0 | Id
+approvaldefinitionversions | PublishedAt | datetime(6) | YES | <null> |  | 
+approvaldefinitionversions | PublishedById | char(36) | YES | <null> |  | ascii_general_ci
+approvaldefinitionversions | RetiredAt | datetime(6) | YES | <null> |  | 
+approvaldefinitionversions | Status | int | NO | <null> |  | 
+approvaldefinitionversions | TenantId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvaldefinitionversions | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+approvaldefinitionversions | UpdatedDate | datetime(6) | NO | <null> |  | 
+approvaldefinitionversions | Version | int | NO | <null> |  | 
+approvaldefinitionversions | VersionNo | int | NO | <null> |  | 
+approvalinstances | ActiveKey | varchar(200) | YES | <null> |  | utf8mb4_0900_ai_ci
+approvalinstances | AttemptNo | int | NO | <null> |  | 
+approvalinstances | BusinessKey | varchar(120) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalinstances | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalinstances | CreatedDate | datetime(6) | NO | <null> |  | 
+approvalinstances | DefinitionVersionId | char(36) | NO | <null> |  | ascii_general_ci
+approvalinstances | FK_ApprovalInstances_ApprovalDefinitionVersions_DefinitionVersi~ | DefinitionVersionId | approvaldefinitionversions | Id | RESTRICT
+approvalinstances | IX_ApprovalInstances_DefinitionVersionId | 1 | DefinitionVersionId
+approvalinstances | IX_ApprovalInstances_TenantId_ActiveKey | 0 | TenantId,ActiveKey
+approvalinstances | IX_ApprovalInstances_TenantId_ProcessType_BusinessKey_AttemptNo | 0 | TenantId,ProcessType,BusinessKey,AttemptNo
+approvalinstances | IX_ApprovalInstances_TenantId_Status | 1 | TenantId,Status
+approvalinstances | IX_ApprovalInstances_TenantId_Year_Month | 1 | TenantId,Year,Month
+approvalinstances | Id | char(36) | NO | <null> |  | ascii_general_ci
+approvalinstances | IsActive | tinyint(1) | NO | <null> |  | 
+approvalinstances | Month | int | NO | <null> |  | 
+approvalinstances | OnBehalfNote | varchar(500) | YES | <null> |  | utf8mb4_0900_ai_ci
+approvalinstances | OnBehalfReasonCode | varchar(30) | YES | <null> |  | utf8mb4_0900_ai_ci
+approvalinstances | OrgUnitId | char(36) | YES | <null> |  | ascii_general_ci
+approvalinstances | PRIMARY | 0 | Id
+approvalinstances | PreviousInstanceId | char(36) | YES | <null> |  | ascii_general_ci
+approvalinstances | ProcessType | varchar(60) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalinstances | SnapshotJson | varchar(2000) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalinstances | SnapshotRevision | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalinstances | Status | int | NO | <null> |  | 
+approvalinstances | SubjectEmployeeId | char(36) | YES | <null> |  | ascii_general_ci
+approvalinstances | SubjectUserId | char(36) | YES | <null> |  | ascii_general_ci
+approvalinstances | SubmittedAt | datetime(6) | NO | <null> |  | 
+approvalinstances | SubmittedByUserId | char(36) | NO | <null> |  | ascii_general_ci
+approvalinstances | SubmittedOnBehalf | tinyint(1) | NO | <null> |  | 
+approvalinstances | TenantId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalinstances | UnitCount | int | NO | <null> |  | 
+approvalinstances | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalinstances | UpdatedDate | datetime(6) | NO | <null> |  | 
+approvalinstances | Version | int | NO | <null> |  | 
+approvalinstances | Year | int | NO | <null> |  | 
+approvalinstanceunits | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalinstanceunits | CreatedDate | datetime(6) | NO | <null> |  | 
+approvalinstanceunits | FK_ApprovalInstanceUnits_ApprovalInstances_InstanceId | InstanceId | approvalinstances | Id | RESTRICT
+approvalinstanceunits | IX_ApprovalInstanceUnits_InstanceId_OrgUnitId | 0 | InstanceId,OrgUnitId
+approvalinstanceunits | IX_ApprovalInstanceUnits_TenantId_OrgUnitId | 1 | TenantId,OrgUnitId
+approvalinstanceunits | Id | char(36) | NO | <null> |  | ascii_general_ci
+approvalinstanceunits | InstanceId | char(36) | NO | <null> |  | ascii_general_ci
+approvalinstanceunits | IsActive | tinyint(1) | NO | <null> |  | 
+approvalinstanceunits | OrgUnitId | char(36) | NO | <null> |  | ascii_general_ci
+approvalinstanceunits | PRIMARY | 0 | Id
+approvalinstanceunits | Reason | varchar(500) | YES | <null> |  | utf8mb4_0900_ai_ci
+approvalinstanceunits | SetByUserId | char(36) | YES | <null> |  | ascii_general_ci
+approvalinstanceunits | Source | int | NO | <null> |  | 
+approvalinstanceunits | TenantId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalinstanceunits | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalinstanceunits | UpdatedDate | datetime(6) | NO | <null> |  | 
+approvallevels | AssignmentMode | int | NO | <null> |  | 
+approvallevels | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+approvallevels | CreatedDate | datetime(6) | NO | <null> |  | 
+approvallevels | DefinitionVersionId | char(36) | NO | <null> |  | ascii_general_ci
+approvallevels | FK_ApprovalLevels_ApprovalDefinitionVersions_DefinitionVersionId | DefinitionVersionId | approvaldefinitionversions | Id | RESTRICT
+approvallevels | IX_ApprovalLevels_DefinitionVersionId_Order | 0 | DefinitionVersionId,Order
+approvallevels | IX_ApprovalLevels_DefinitionVersionId_StepKey | 0 | DefinitionVersionId,StepKey
+approvallevels | Id | char(36) | NO | <null> |  | ascii_general_ci
+approvallevels | IsActive | tinyint(1) | NO | <null> |  | 
+approvallevels | Label | varchar(100) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvallevels | Order | int | NO | <null> |  | 
+approvallevels | PRIMARY | 0 | Id
+approvallevels | PoolCap | int | NO | <null> |  | 
+approvallevels | ResolverCode | varchar(60) | YES | <null> |  | utf8mb4_0900_ai_ci
+approvallevels | RoleCodes | varchar(300) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvallevels | ScopeOrgUnitId | char(36) | YES | <null> |  | ascii_general_ci
+approvallevels | ScopePolicy | int | NO | <null> |  | 
+approvallevels | SelectionPolicy | int | NO | <null> |  | 
+approvallevels | StepKey | char(36) | NO | <null> |  | ascii_general_ci
+approvallevels | TenantId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvallevels | TieBreak | int | NO | <null> |  | 
+approvallevels | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+approvallevels | UpdatedDate | datetime(6) | NO | <null> |  | 
+approvallevels | UserIds | varchar(400) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalprocesssettings | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalprocesssettings | CreatedDate | datetime(6) | NO | <null> |  | 
+approvalprocesssettings | EnabledFromMonth | int | YES | <null> |  | 
+approvalprocesssettings | EnabledFromYear | int | YES | <null> |  | 
+approvalprocesssettings | EnabledToMonth | int | YES | <null> |  | 
+approvalprocesssettings | EnabledToYear | int | YES | <null> |  | 
+approvalprocesssettings | IX_ApprovalProcessSettings_TenantId_ProcessType_ScopeKey | 0 | TenantId,ProcessType,ScopeKey
+approvalprocesssettings | Id | char(36) | NO | <null> |  | ascii_general_ci
+approvalprocesssettings | IsActive | tinyint(1) | NO | <null> |  | 
+approvalprocesssettings | Mode | int | NO | <null> |  | 
+approvalprocesssettings | OrgUnitId | char(36) | YES | <null> |  | ascii_general_ci
+approvalprocesssettings | PRIMARY | 0 | Id
+approvalprocesssettings | ProcessType | varchar(60) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalprocesssettings | ScopeKey | varchar(40) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalprocesssettings | TenantId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalprocesssettings | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalprocesssettings | UpdatedDate | datetime(6) | NO | <null> |  | 
+approvalprocesssettings | Version | int | NO | <null> |  | 
+approvalshadowruns | BusinessKey | varchar(120) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalshadowruns | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalshadowruns | CreatedDate | datetime(6) | NO | <null> |  | 
+approvalshadowruns | DefinitionVersionId | char(36) | YES | <null> |  | ascii_general_ci
+approvalshadowruns | IX_ApprovalShadowRuns_TenantId_ProcessType_Year_Month | 1 | TenantId,ProcessType,Year,Month
+approvalshadowruns | Id | char(36) | NO | <null> |  | ascii_general_ci
+approvalshadowruns | IsActive | tinyint(1) | NO | <null> |  | 
+approvalshadowruns | Month | int | NO | <null> |  | 
+approvalshadowruns | OccurredAt | datetime(6) | NO | <null> |  | 
+approvalshadowruns | Outcome | varchar(40) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalshadowruns | PRIMARY | 0 | Id
+approvalshadowruns | ProcessType | varchar(60) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalshadowruns | ResolutionJson | varchar(4000) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalshadowruns | TenantId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalshadowruns | UnitIds | varchar(400) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalshadowruns | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+approvalshadowruns | UpdatedDate | datetime(6) | NO | <null> |  | 
+approvalshadowruns | Year | int | NO | <null> |  | 
+approvaltaskcandidates | AddReason | varchar(500) | YES | <null> |  | utf8mb4_0900_ai_ci
+approvaltaskcandidates | AddedAt | datetime(6) | NO | <null> |  | 
+approvaltaskcandidates | AddedByUserId | char(36) | YES | <null> |  | ascii_general_ci
+approvaltaskcandidates | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+approvaltaskcandidates | CreatedDate | datetime(6) | NO | <null> |  | 
+approvaltaskcandidates | FK_ApprovalTaskCandidates_ApprovalTasks_TaskId | TaskId | approvaltasks | Id | RESTRICT
+approvaltaskcandidates | IX_ApprovalTaskCandidates_TaskId_UserId_AddedAt | 0 | TaskId,UserId,AddedAt
+approvaltaskcandidates | IX_ApprovalTaskCandidates_TenantId_UserId_IsCurrent | 1 | TenantId,UserId,IsCurrent
+approvaltaskcandidates | Id | char(36) | NO | <null> |  | ascii_general_ci
+approvaltaskcandidates | IsActive | tinyint(1) | NO | <null> |  | 
+approvaltaskcandidates | IsCurrent | tinyint(1) | NO | <null> |  | 
+approvaltaskcandidates | NotifiedAt | datetime(6) | YES | <null> |  | 
+approvaltaskcandidates | PRIMARY | 0 | Id
+approvaltaskcandidates | RemovedAt | datetime(6) | YES | <null> |  | 
+approvaltaskcandidates | RemovedByUserId | char(36) | YES | <null> |  | ascii_general_ci
+approvaltaskcandidates | RemovedReason | varchar(500) | YES | <null> |  | utf8mb4_0900_ai_ci
+approvaltaskcandidates | TaskId | char(36) | NO | <null> |  | ascii_general_ci
+approvaltaskcandidates | TenantId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvaltaskcandidates | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+approvaltaskcandidates | UpdatedDate | datetime(6) | NO | <null> |  | 
+approvaltaskcandidates | UserId | char(36) | NO | <null> |  | ascii_general_ci
+approvaltasks | AssigneeUserId | char(36) | YES | <null> |  | ascii_general_ci
+approvaltasks | CreatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+approvaltasks | CreatedDate | datetime(6) | NO | <null> |  | 
+approvaltasks | FK_ApprovalTasks_ApprovalInstances_InstanceId | InstanceId | approvalinstances | Id | RESTRICT
+approvaltasks | IX_ApprovalTasks_InstanceId_LevelOrder | 0 | InstanceId,LevelOrder
+approvaltasks | Id | char(36) | NO | <null> |  | ascii_general_ci
+approvaltasks | InstanceId | char(36) | NO | <null> |  | ascii_general_ci
+approvaltasks | IsActive | tinyint(1) | NO | <null> |  | 
+approvaltasks | LevelLabel | varchar(100) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvaltasks | LevelOrder | int | NO | <null> |  | 
+approvaltasks | NeedsAssignmentReason | varchar(40) | YES | <null> |  | utf8mb4_0900_ai_ci
+approvaltasks | PRIMARY | 0 | Id
+approvaltasks | ResolutionSnapshot | varchar(2000) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvaltasks | Status | int | NO | <null> |  | 
+approvaltasks | StepKey | char(36) | NO | <null> |  | ascii_general_ci
+approvaltasks | TenantId | varchar(64) | NO | <null> |  | utf8mb4_0900_ai_ci
+approvaltasks | UpdatedBy | longtext | NO | <null> |  | utf8mb4_0900_ai_ci
+approvaltasks | UpdatedDate | datetime(6) | NO | <null> |  | 
+approvaltasks | Version | int | NO | <null> |  | 
 auditentries | Action | varchar(40) | NO | <null> |  | utf8mb4_0900_ai_ci
 auditentries | ActorName | varchar(150) | NO | <null> |  | utf8mb4_0900_ai_ci
 auditentries | ActorUserId | char(36) | YES | <null> |  | ascii_general_ci
